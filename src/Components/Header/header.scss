@@ -1,0 +1,39 @@
+.header{
+    position: relative;
+    transition: position 0.3s ease; // Плавный переход при изменении положения
+    width: 100%;
+    color: white;
+    &.fixed {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        z-index: 1000; // На случай, если нужно перекрыть другие элементы
+      }
+    .header-all-blocks{
+        display: flex;
+        justify-content: space-between;
+        .left-block{
+            .logo{
+                img{
+                    width: auto;
+                    height: 50px;
+                }
+            }
+        }
+        .right-block{
+            .menu-block{
+                .menu{
+                    display: flex;
+                    list-style: none;
+                    text-decoration: none;
+                    margin: 15px 20px;
+                    li{
+                        margin-left: 10px;
+                        cursor: pointer;
+                    }
+                }
+            }
+        }
+    }
+}

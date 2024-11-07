@@ -1,0 +1,39 @@
+.main-second-section{
+    .main-second-section-background{
+        flex-wrap: wrap;           // Переносит элементы на новую строку при уменьшении экрана
+        overflow: hidden;  
+        .back-img-one{
+            // position: absolute;
+            z-index: 1;
+            width: 100%;
+            img{
+                display: flex;
+                justify-content:center ;
+                width: 50%;               // Подгоняет ширину изображения под родительский элемент
+                max-width: 100%;           // Не позволяет изображениям превышать ширину контейнера
+                height: auto; 
+            }
+        }
+        // .back-img-two{
+        //     position: absolute;
+        //     right: 1px;
+        //     img{
+        //         width: 80%;               // Подгоняет ширину изображения под родительский элемент
+        //         max-width: 100%;           // Не позволяет изображениям превышать ширину контейнера
+        //         height: auto;            // Позволяет элементам уменьшаться с экраном
+        //     }
+        // }
+    }
+    .par-fc{
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        position: absolute;
+        z-index: 2;
+        color: wheat;
+        top: 700px;
+        h1{
+            text-align: center;
+        }
+    }
+}

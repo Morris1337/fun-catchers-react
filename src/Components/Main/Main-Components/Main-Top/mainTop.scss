@@ -1,0 +1,32 @@
+.carousel-container {
+    width: auto;
+    height: 500px;               // Размер контейнера карусели
+    margin: auto;
+    padding: 20px;
+    .slick-arrow{
+        display: none!important;
+    }
+    .slick-list{
+        z-index: 1;
+    }
+    img{
+        height: 600px;
+        object-fit: cover;
+    }
+    h2{
+        position: relative;
+        z-index: 2;
+        bottom: 80px;
+        padding: 0 0 5px 10px;
+        background-color: rgba(190, 186, 186, 0.519);
+        border-radius: 5px;
+        width: 150px;
+        left: 20px;
+    }
+  }
+  
+  .carousel-image {
+    width: 100%;
+    height: auto;             // Сохраняет пропорции изображений
+    border-radius: 8px;       // При необходимости, закругление углов
+  }
