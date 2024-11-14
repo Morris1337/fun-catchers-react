@@ -7,31 +7,42 @@ import sashaA from './img/SashaA.jpg'
 
 export default function Coaches() {
   return (
+    <>
+    <h2>Mūsu Treneri</h2>
     <div className='coaches'>
         <div className='coach-card'>
             {/* <h4>Treneris</h4> */}
-            <img src={iljaK} alt="ilja-img" />
-            <h4>Iļja Kožukovskis</h4>
+            <div className='background-coach-img'>
+                <img src={iljaK} alt="ilja-img" />
+            </div>
+            <h3>Iļja Kožukovskis</h3>
             {/* <button>Pierakstities</button> */}
         </div>
         <div className='coach-card'>
             {/* <h4>Treneris</h4> */}
-            <img src={nastjaK} alt="nastja-img" />
-            <h4>Anastasija Kožukovska</h4>
+            <div className='background-coach-img'>
+                <img src={nastjaK} alt="nastja-img" />
+            </div>
+            <h3>Anastasija Kožukovska</h3>
             {/* <button>Pierakstities</button> */}
         </div>
         <div className='coach-card'>
             {/* <h4>Treneris</h4> */}
-            <img src={VikaD} alt="vika-img" />
-            <h4>Viktorija Dangele</h4>
+            <div className='background-coach-img'>
+                <img src={VikaD} alt="vika-img" />
+            </div>
+            <h3>Viktorija Dangele</h3>
             {/* <button>Pierakstities</button> */}
         </div>
         <div className='coach-card'>
             {/* <h4>Treneris</h4> */}
+            <div className='background-coach-img'>
             <img src={sashaA} alt="sasha-img" />
-            <h4>Aleksandrs Anisčenko</h4>
+            </div>
+            <h3>Aleksandrs Anisčenko</h3>
             {/* <button>Pierakstities</button> */}
         </div>
     </div>
+    </>
   )
 }

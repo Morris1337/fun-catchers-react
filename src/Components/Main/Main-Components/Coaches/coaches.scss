@@ -1,15 +1,31 @@
+h2{
+    color: white;
+    display: flex;
+    justify-content: center;
+}
 .coaches{
     display: grid;
     justify-content: center;
     grid-template-columns: repeat(4, 200px);
     gap: 50px;
     .coach-card{
-        h4{}
-        img{
-            width: 200px;
-            height: 200px;
-            object-fit: cover;
-            object-position: 10% -20px;
+        h3{
+            color: white;
+            letter-spacing: 1.5px;
+        }
+        .background-coach-img{
+        width: 210px;
+        height: 210px;
+        background: #014001;
+            img{
+                width: 200px;
+                height: 200px;
+                object-fit: cover;
+                object-position: 10% -20px;
+                position: relative;
+                left: 10px;
+                top: 10px;
+            }
         }
         button{
 

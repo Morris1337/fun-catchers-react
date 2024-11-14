@@ -50,6 +50,8 @@ body {
   );
   background-size: 200% 200%; /* Для плавного анимационного эффекта */
   animation: gradientAnimation 10s ease infinite;
+  font-family: 'Jaini-Regular';
+  letter-spacing: 1px;
 }
 
 /* Анимация для градиентного перелива */
@@ -58,3 +60,9 @@ body {
   50% { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
 }
+
+@font-face {
+  font-family: 'Jaini-Regular';
+  src: url('./fonts/Jaini-Regular.ttf');
+}
+
