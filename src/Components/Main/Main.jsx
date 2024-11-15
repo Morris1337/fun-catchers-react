@@ -4,6 +4,7 @@ import StartSection from './Main-Components/Start-Section/Start-Section'
 import MainTop from './Main-Components/Main-Top/Main-Top'
 import Coaches from './Main-Components/Coaches/Coaches'
 import Grafik from './Main-Components/Grafik/Grafik'
+import Price from './Main-Components/Price/Price.jsx'
 
 export default function Main() {
   return (
@@ -12,6 +13,7 @@ export default function Main() {
         <StartSection></StartSection>
         <Coaches></Coaches>
         <Grafik></Grafik>
+        <Price></Price>
     </div>
   )
 }

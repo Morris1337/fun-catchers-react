@@ -1,0 +1,67 @@
+.price-list {
+    // width: 100%;                /* Занимает всю ширину родителя */
+    display: grid;
+    justify-content: center;
+    grid-template-columns: repeat(5,230px);
+    align-items: stretch;
+    border-collapse: collapse;   /* Убирает промежутки между ячейками */
+    margin: 20px 0;
+    gap: 10px;              /* Отступы сверху и снизу */
+    .price-block{
+        padding: 0 0 0 10px;
+        border: solid 1px black;
+        h2{
+            font-size: 30px;
+            display: flex;
+            align-items: center;
+        }
+        h4{
+            font-size: 25px;
+        }
+        h6{
+            font-size: 20px;
+        }
+        h2,h3,h4,h5,h6{
+            padding: 0;
+            margin: 0;
+        }
+        p{
+            font-size: 15px;
+            color: rgb(229, 226, 226);
+        }
+    }
+}
+.price-list-second {
+    // width: 100%;                /* Занимает всю ширину родителя */
+    display: grid;
+    justify-content: center;
+    grid-template-columns: repeat(3,230px);
+    align-items: stretch;
+    border-collapse: collapse;   /* Убирает промежутки между ячейками */
+    margin: 20px 0;
+    gap: 10px;              /* Отступы сверху и снизу */
+    .price-block{
+        padding: 0 0 0 10px;
+        border: solid 1px black;
+        h2{
+            font-size: 30px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+        }
+        h4{
+            font-size: 25px;
+        }
+        h6{
+            font-size: 20px;
+        }
+        h2,h3,h4,h5,h6{
+            padding: 0;
+            margin: 0;
+        }
+        p{
+            font-size: 15px;
+            color: rgb(229, 226, 226);
+        }
+    }
+}
