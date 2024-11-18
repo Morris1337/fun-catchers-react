@@ -14,6 +14,18 @@ import team5 from './img/team-5.jpg'
 import team6 from './img/team-6.jpg'
 
 export default function MainTop() {
+    const images = [
+        {alt:'kikKid1', src: kikKid1, title: 'Berni', className:'kikKid1'},
+        {alt:'kikKid2,', src: kikKid2, title: 'Berni', className:'kikKid2'},
+        {alt:'kikKid3', src: kikKid3, title: 'Berni'}, 
+        {alt:'team1', src: team1, title: 'Komanda', className:'team1'},
+        {alt:'team2', src: team2, title: 'Komanda', className:'team2'},
+        {alt:'team3', src: team3, title: 'Komanda', className:'team3'},
+        {alt:'team4', src: team4, title: 'Komanda', className:'team4'},
+        {alt:'team5', src: team5, title: 'Komanda', className:'team5'},
+        {alt:'team6', src: team6, title: 'Komanda', className:'team6'},
+    ] 
+
     const settings = {
         dots: true,                // Показывает точки навигации под слайдами
         infinite: true,            // Бесконечный цикл
@@ -27,19 +39,12 @@ export default function MainTop() {
     return (
     <div className="carousel-container">
         <Slider {...settings}>
-        <div >
-            <img src={kikKid1} alt="Slide 1" className="carousel-image" />
-            <h2>Berni</h2>
+        {images.map((image, index) => (
+            <div key={index}>
+            <img src={image.src} alt={image.alt} className={`carousel-image ${image.className}`} />
+            <h2>{image.title}</h2>
         </div>
-        <div>
-            <img src={kikKid2} alt="Slide 2" className="carousel-image" />
-            <h2>Berni</h2>
-        </div>
-        <div>
-            <img src={kikKid3} alt="Slide 3" className="carousel-image" />
-            <h2>Berni</h2>
-        </div>
-        {/* Добавьте столько слайдов, сколько необходимо */}
+        ))}
         </Slider>
     </div>
     );

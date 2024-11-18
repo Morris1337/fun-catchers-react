@@ -8,7 +8,7 @@ import sashaA from './img/SashaA.jpg'
 export default function Coaches() {
   return (
     <>
-    <h2>Mūsu Treneri</h2>
+    <h2 id='coaches'>Mūsu Treneri</h2>
     <div className='coaches'>
         <div className='coach-card'>
             {/* <h4>Treneris</h4> */}

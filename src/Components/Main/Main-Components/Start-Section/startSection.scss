@@ -3,8 +3,8 @@
         flex-wrap: wrap;           // Переносит элементы на новую строку при уменьшении экрана
         overflow: hidden;  
         .back-img-one{
-            // position: absolute;
-            z-index: 1;
+            position: absolute;
+            // z-index: 1;
             width: 100%;
             img{
                 display: flex;
@@ -28,18 +28,25 @@
         width: 100%;
         display: flex;
         justify-content: center;
-        position: absolute;
+        // position: absolute;
         z-index: 2;
         color: wheat;
         top: 700px;
-        h1{
-            text-align: center;
-            margin-top: 70px;
-            font-size: 40px;
-            letter-spacing: 3px;
+        margin-top: 50px;
+            .par-fc-block{
+                padding: 20px;
+            h1{
+                text-align: center;
+                margin-top: 70px;
+                font-size: 40px;
+                letter-spacing: 3px;
+            }
+            p{
+                width: auto;
+            }
         }
-        p{
-            width: auto;
+        @media screen and (max-width:420px) {
+            margin-top: 0px;
         }
     }
 }

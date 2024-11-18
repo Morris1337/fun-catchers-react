@@ -34,4 +34,7 @@ h2{
 
         }
     }
+    @media screen and (max-width:420px) {
+        grid-template-columns: repeat(1, 200px);
+    }
 }

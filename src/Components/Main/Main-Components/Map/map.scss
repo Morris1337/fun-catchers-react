@@ -1,0 +1,12 @@
+.map-conteiner{
+    display: flex;
+    justify-content: center;
+    margin-top: 100px;
+    .map-size{
+        width: 70%;
+        height: 500px;
+        @media screen and (max-width:420px) {
+            height: 200px;
+        }
+    }
+}

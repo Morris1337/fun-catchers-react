@@ -1,9 +1,16 @@
 import React, {useState, useEffect} from 'react'
+import { Link } from 'react-router-dom'
 import FcLogo from './Logo-design_FunCatchers_2020_Agness_black-removebg-preview.png'
 import './header.scss'
+import menu from './list.svg'
 
 export default function () {
     const [isScrolled, setIsScrolled] = useState(false);
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+    const handleMenuOpen = () => {
+      setIsMenuOpen(!isMenuOpen)
+    }
 
     useEffect(() => {
       const handleScroll = () => {
@@ -18,6 +25,13 @@ export default function () {
       return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
+    const scrollToElement = (id) =>{
+      const element = document.getElementById(id);
+      if(element){
+        element.scrollIntoView({behavior: 'smooth'});
+      }
+    }
+
   return (
     <div className={`header ${isScrolled ? 'fixed' : ''}`}>
         <div className='header-all-blocks'>
@@ -28,12 +42,27 @@ export default function () {
             </div>
             <div className='right-block'>
                 <div className='menu-block'>
-                    <ul className='menu'>
-                        <li>Sakums</li>
-                        <li>Par mums</li>
-                        <li>Klubs</li>
-                        <li>Medija</li>
-                        <li>Kontakti</li>
+                    <img 
+                    className='mobile-menu-icon' 
+                    src={menu} 
+                    alt="" 
+                    onClick={handleMenuOpen}
+                    />
+                    <ul className='menu-computer'>
+                        <li onClick={() => scrollToElement("start")}>Sakums</li>
+                        <li onClick={() => scrollToElement("coaches")}>Treneri</li>
+                        <li onClick={() => scrollToElement("calendar")}>Kalendars</li>
+                        <li onClick={() => scrollToElement("price")}>Pakalpojumi</li>
+                        <li onClick={() => scrollToElement("map")}>Karte</li>
+                        <li onClick={() => scrollToElement("contact")}>Kontakti</li>
+                    </ul>
+                    <ul className={`menu-mobile ${isMenuOpen ? 'open': ''}`}>
+                        <li onClick={() => scrollToElement("start")}>Sakums</li>
+                        <li onClick={() => scrollToElement("coaches")}>Treneri</li>
+                        <li onClick={() => scrollToElement("calendar")}>Kalendars</li>
+                        <li onClick={() => scrollToElement("price")}>Pakalpojumi</li>
+                        <li onClick={() => scrollToElement("map")}>Karte</li>
+                        <li onClick={() => scrollToElement("contact-mobile")}>Kontakti</li>
                     </ul>
                 </div>
                 <div className='language-block'></div>

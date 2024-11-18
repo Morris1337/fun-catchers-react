@@ -12,21 +12,78 @@
     img{
         height: 600px;
         object-fit: cover;
+        position: relative;
     }
     h2{
         position: relative;
         z-index: 2;
-        bottom: 80px;
+        bottom: 150px;
         padding: 0 0 5px 10px;
         background-color: rgba(190, 186, 186, 0.519);
         border-radius: 5px;
         width: 150px;
         left: 20px;
     }
-  }
+    .slick-dots{
+        display: none!important;
+    }
+    @media screen and (max-width:420px) {
+        height: auto;
+        img{
+            width: 420px;
+        }
+        .slick-track{
+            height: 200px;
+        }
+    }
+}
   
-  .carousel-image {
+.carousel-image {
     width: 100%;
-    height: auto;             // Сохраняет пропорции изображений
+    height: 600px;             // Сохраняет пропорции изображений
     border-radius: 8px;       // При необходимости, закругление углов
-  }
+    object-fit: cover;
+    &.kikKid1{
+        object-position: 10% -120px;
+    }
+    &.kikKid2{
+        object-position: 10% -400px;
+    }
+    &.team2{
+        object-position: 10% -955px;
+    }
+    &.team3{
+        object-position: 10% -65px;
+    }
+    &.team5{
+        object-position: 10% -180px;
+    }
+    &.team6{
+        object-position: 10% -200px;
+    }
+    @media screen and (max-width:420px) {
+        height: 200px!important;
+        &.kikKid1{
+            object-position: 10% -10px;
+        }
+        &.kikKid2{
+            object-position: 10% -50px;
+        }
+        &.team1{
+            object-position: 0px -80px;
+        }
+        &.team2{
+            object-position: 0px -200px;
+        }
+        &.team3{
+            object-position: 10% 0px;
+        }
+        &.team5{
+            object-position: 10% -30px;
+        }
+        &.team6{
+            object-position: 0px -40px;
+        }
+    }
+}
+
