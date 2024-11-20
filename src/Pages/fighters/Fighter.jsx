@@ -15,7 +15,7 @@ export default function Fighter() {
         <div>
             <h2>Sportisti</h2>
         </div>
-        {Object.entries(groupedFighter).map(([category, fighters]) =>)}
+        {Object.entries(groupedFighter).map(([category, fighters]) => (
         <div>
             <h3>{category}</h3>
             <div>
@@ -29,6 +29,7 @@ export default function Fighter() {
                 ))}
             </div>
         </div>
+        ))}
     </div>
   )
 }
