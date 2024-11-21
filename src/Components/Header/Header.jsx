@@ -49,7 +49,7 @@ export default function () {
                     onClick={handleMenuOpen}
                     />
                     <ul className='menu-computer'>
-                        <li onClick={() => scrollToElement("start")}>Sakums</li>
+                        <li onClick={() => scrollToElement("start")}><Link to={'/'}>Sakums</Link></li>
                         <li onClick={() => scrollToElement("coaches")}>Treneri</li>
                         <li onClick={() => scrollToElement("calendar")}>Kalendars</li>
                         <li onClick={() => scrollToElement("price")}>Pakalpojumi</li>
