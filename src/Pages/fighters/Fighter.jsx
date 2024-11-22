@@ -12,6 +12,7 @@ export default function Fighter() {
     'Vecākie kadeti 13-15 gadi',
     'Jaunākie kadeti 10-12 gadi',
     'Bērni 7-9 gadi',
+    "Jaunākie sportisti",
     'Неопределено',
   ];
 

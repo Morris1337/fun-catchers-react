@@ -20,7 +20,7 @@ export const assignCategory = (fighter) => {
     if (!birthYear) return "Неопределено";
   
     const ageNextYear = currentYear - birthYear + 1;
-  
+    if (ageNextYear <= 6) return "Jaunākie sportisti";
     if (ageNextYear >= 7 && ageNextYear <= 9) return "Bērni 7-9 gadi";
     if (ageNextYear >= 10 && ageNextYear <= 12) return "Jaunākie kadeti 10-12 gadi";
     if (ageNextYear >= 13 && ageNextYear <= 15) return "Vecākie kadeti 13-15 gadi";
@@ -37,7 +37,7 @@ export const FighterList = [
     {img: boy3, sport: "Kikbokss", fighter: "Oleksandr Skrypko", place:"Tatami", date: '', wight: '73'},
     {img: boy4, sport: "Kikbokss", fighter: "Matveii Nikitenko",  place:"Tatami",},
     {img: boy5, sport: "Kikbokss", fighter: "Romils Gaļičs", place:"Tatami", date: '10.02.2012', wight: '62'  },
-    {img: boy6, sport: "Kikbokss", fighter: "Artjoms Matissans", place:"Tatami", date: '2013', wight: ''  },
+    {img: boy6, sport: "Kikbokss", fighter: "Artjoms Matissans", place:"Tatami", date: '13.04.2012', wight: ''  },
     {img: boy2, sport: "Kikbokss", fighter: "Yehor Komissarov", place:"Tatami", date: '10.02.2011', wight: '62'  },
     {img: boy3, sport: "Kikbokss", fighter: "Milans Banada", place:"Tatami", date: '25.02.2012', wight: '52'  },
     {img: girl4, sport: "Kikbokss", fighter: "Anna Kožukovska", place:"Tatami", date: '06.06.2016', wight: '28' },
@@ -46,13 +46,20 @@ export const FighterList = [
     {img: boy5, sport: "Kikbokss", fighter: "Ralfs Unda", place:"Tatami", date: '06.10.2015', wight: '36' },
     {img: boy7, sport: "Kikbokss", fighter: "Dāvis Moisejs", place:"Tatami", date: '12.05.2016', wight: '40' },
     {img: boy2, sport: "Kikbokss", fighter: "Davids Boiko", place:"Tatami", date: '28.06.2016', wight: '27' },
-    {img: boy4, sport: "Kikbokss", fighter: "Eduards Rivins", place:"Tatami", date: '2016', wight: '' },
-    {img: boy5, sport: "Kikbokss", fighter: "Roberts Žujam", place:"Tatami", date: '', wight: '' },
+    {img: boy4, sport: "Kikbokss", fighter: "Eduards Rivlins", place:"Tatami", date: '08.07.2018', wight: '' },
+    {img: boy5, sport: "Kikbokss", fighter: "Roberts Žujam", place:"Tatami", date: '09.09.2018.', wight: '' },
     {img: boy1, sport: "Kikbokss", fighter: "Žans Banada", place:"Tatami", date: '12.02.2015', wight: '42' },
-    {img: girl3, sport: "Kikbokss", fighter: "Polina Butorina", place:"Tatami", date: '20.12.2018', wight: '42' },
-    {img: girl1, sport: "Kikbokss", fighter: "Anastasija Butorina", place:"Tatami", date: '21.12.2016', wight: '42' },
+    {img: girl3, sport: "Kikbokss", fighter: "Polina Butorina", place:"Tatami", date: '21.12.2016', wight: '42' },
+    {img: girl1, sport: "Kikbokss", fighter: "Anastasija Butorina", place:"Tatami", date: '21.12.2018', wight: '42' },
     {img: boy2, sport: "Kikbokss", fighter: "Mihails Medvedskis", place:"Tatami", date: '25.01.2016', wight: '37' },
     {img: boy3, sport: "Kikbokss", fighter: "Ivans Medvedskis", place:"Tatami", date: '14.07.2017', wight: '27' },
+    {img: boy4, sport: "Kikbokss", fighter: "Kirils Kutuzovs", place:"Tatami", date: '01.09.2016', wight: '' },
+    {img: boy3, sport: "Kikbokss", fighter: "Arturs Kalvaks", place:"Tatami", date: '21.11.2021', wight: '' },
+    {img: boy5, sport: "Kikbokss", fighter: "Marks Kalvaks", place:"Tatami", date: '09.11.2020', wight: '' },
+    {img: boy6, sport: "Kikbokss", fighter: "Jānis Akmentiņš", place:"Tatami", date: '4.12.2020', wight: '' },
+    {img: boy7, sport: "Kikbokss", fighter: "Jānis Urbanovičs", place:"Tatami", date: '14.10.2020', wight: '' },
+    {img: boy1, sport: "Kikbokss", fighter: "Rudols Labsvardis", place:"Tatami", date: '2020', wight: '' },
+    
 ].map((fighter) => ({
     ...fighter,
     category: assignCategory(fighter), // Добавляем категорию на этапе создания списка
