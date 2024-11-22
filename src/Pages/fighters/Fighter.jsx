@@ -37,7 +37,7 @@ export default function Fighter() {
         <h2>Sportisti</h2>
       </div>
       {/* Отображаем группы по категориям */}
-      {Object.entries(groupedFighters).map(([category, fighters]) => (
+      {Object.entries(groupedFighters).map(([category, fighters, discipline]) => (
         <div key={category} className='fighter-category-block'>
           {/* Название категории */}
           <h3>
@@ -51,6 +51,7 @@ export default function Fighter() {
                 key={index}
                 img={fighter.img}
                 fighter={fighter.fighter}
+                discipline={fighter.discipline}
                 // category={fighter.category}
               />
             ))}
