@@ -35,7 +35,7 @@ export const FighterList = [
     {img: boy1, sport: "Kikbokss", fighter: "Edens Eduards Čepulis",  place:"Tatami", date: '06.12.2006', wight: ''},
     {img: boy2, sport: "Kikbokss", fighter: "Matiss Krišjanos", place:"Tatami", date: '15.10.2008', wight: '73'},
     {img: boy3, sport: "Kikbokss", fighter: "Oleksandr Skrypko", place:"Tatami", date: '', wight: '73'},
-    {img: boy4, sport: "Kikbokss", fighter: "Matveii Nikitenko",  place:"Tatami",},
+    {img: boy4, sport: "Kikbokss", fighter: "Matveii Nikitenko",  place:"Tatami",date: '11.12.2006', wight: '62'},
     {img: boy5, sport: "Kikbokss", fighter: "Romils Gaļičs", place:"Tatami", date: '10.02.2012', wight: '62'  },
     {img: boy6, sport: "Kikbokss", fighter: "Artjoms Matissans", place:"Tatami", date: '13.04.2012', wight: ''  },
     {img: boy2, sport: "Kikbokss", fighter: "Yehor Komissarov", place:"Tatami", date: '10.02.2011', wight: '62'  },
@@ -59,6 +59,7 @@ export const FighterList = [
     {img: boy6, sport: "Kikbokss", fighter: "Jānis Akmentiņš", place:"Tatami", date: '4.12.2020', wight: '' },
     {img: boy7, sport: "Kikbokss", fighter: "Jānis Urbanovičs", place:"Tatami", date: '14.10.2020', wight: '' },
     {img: boy1, sport: "Kikbokss", fighter: "Rudols Labsvardis", place:"Tatami", date: '2020', wight: '' },
+    {img: boy1, sport: "Kikbokss", fighter: "Mareks Ispavskis", place:"Tatami", date: '11.12.2008', wight: '87' },
     
 ].map((fighter) => ({
     ...fighter,
