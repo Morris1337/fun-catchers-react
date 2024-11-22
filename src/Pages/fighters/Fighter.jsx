@@ -4,6 +4,23 @@ import { FighterList } from './FighterList/FighterList';
 import './fighter.scss'
 
 export default function Fighter() {
+
+      // Порядок сортировки категорий
+  const categoriesOrder = [
+    'Pieagušie 19+',
+    'Juniori 16-18 gadi',
+    'Vecākie kadeti 13-15 gadi',
+    'Jaunākie kadeti 10-12 gadi',
+    'Bērni 7-9 gadi',
+    'Неопределено',
+  ];
+
+  // Сортируем список бойцов
+  const sortedFighters = FighterList.sort((a, b) => {
+    return (
+      categoriesOrder.indexOf(a.category) - categoriesOrder.indexOf(b.category)
+    );
+  });
   // Группируем спортсменов по категориям
   const groupedFighters = FighterList.reduce((acc, fighter) => {
     if (!acc[fighter.category]) {
@@ -22,9 +39,10 @@ export default function Fighter() {
       {Object.entries(groupedFighters).map(([category, fighters]) => (
         <div key={category} className='fighter-category-block'>
           {/* Название категории */}
-          <h3 style={{ marginBottom: '10px', borderBottom: '1px solid #ccc' }}>
+          <h3>
             {category}
           </h3>
+          <hr className='line-for-fighter'/>
           {/* Карточки спортсменов */}
           <div className='fighter-card-block'>
             {fighters.map((fighter, index) => (
@@ -32,7 +50,7 @@ export default function Fighter() {
                 key={index}
                 img={fighter.img}
                 fighter={fighter.fighter}
-                category={fighter.category}
+                // category={fighter.category}
               />
             ))}
           </div>

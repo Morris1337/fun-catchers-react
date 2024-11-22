@@ -1,9 +1,13 @@
 .fighter-category-block{
     h3{
+        margin-bottom: 10px;
         font-size: 30px;
         display: flex;
         justify-content: center;
         color: rgb(199, 195, 195);
+    }
+    .line-for-fighter{
+        width: auto;
     }
 }
 .fighter-card-block{
@@ -29,7 +33,7 @@
     .fighter-about{
         color: white;
         h4{
-
+            text-align: center;
         }
     }
 }

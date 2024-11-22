@@ -33,7 +33,30 @@
                     li{
                         margin-left: 10px;
                         cursor: pointer;
+                        .submenu{
+                            display: none;
+                        }
+                        &:hover{
+                            .submenu{
+                                display: block;
+                                position: absolute;
+                                list-style: none;
+                                padding: 0;
+                                li{
+                                    border-left: solid 5px orange;
+                                    margin: 2px;
+                                    a{
+                                        margin-left: 15px;
+                                    }
+                                }
+                            }
+                        }
                     }
+                    a{
+                        color: white;
+                        text-decoration: none;
+                    }
+                    
                 }
                 .menu-mobile{
                     display: none;
@@ -44,6 +67,29 @@
                     li{
                         margin-left: 10px;
                         cursor: pointer;
+                        .submenu{
+                            display: none;
+                        }
+                        &.open .submenu{
+                            display: block;
+                            position: absolute;
+                            list-style: none;
+                            padding: 0;
+                            background-color: #808080e3;
+                            left: -20px;
+                            // list-style: ;
+                            li{
+                                border-left: solid 5px orange;
+                                margin: 2px;
+                                a{
+                                    margin-left: 15px;
+                                }
+                            }
+                        }
+                        a{
+                            color: white;
+                            text-decoration: none;
+                        }
                     }
                 }
                 .mobile-menu-icon{
@@ -62,7 +108,7 @@
                         display: none;
                     }
                     .menu-mobile{
-                        // display: none;
+                        display: none;
                         margin: 0px 20px;
                         &.open{
                             position: absolute;
