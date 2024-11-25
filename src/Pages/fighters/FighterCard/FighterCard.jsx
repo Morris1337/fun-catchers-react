@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import '../fighter.scss';
 
-export default function FighterCard({ img, fighter, category, discipline }) {
+export default function FighterCard({ img, fighter, category, discipline, activityRate, wight }) {
   const [openFighterInfo, setOpenFighterInfo] = useState(false);
 
   const handleFighterInfo = (e) => {
@@ -31,7 +31,12 @@ export default function FighterCard({ img, fighter, category, discipline }) {
           <div className="fighter-img">
             <img src={img} alt="" />
           </div>
-          <p className="fighter-discipline">{discipline}</p>
+          
+          <div>
+          <p className="fighter-discipline">{discipline || "Vēl nav piedalījusies"}</p>
+          <p className='fighter-activity-rate'>Reiringa skaits: {activityRate || "Nav datu"}</p>
+          <p className="fighter-weight">Svara kategorija: {wight || "Nav datu"}</p>
+          </div>
         </div>
       </div>
     </div>

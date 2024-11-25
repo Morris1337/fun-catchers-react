@@ -8,19 +8,24 @@ export default function () {
     const [isScrolled, setIsScrolled] = useState(false);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [openClub, setOpenClub] = useState(false);
+    const [openSports, setOpenSports] = useState(false);
 
     const navigate = useNavigate();
     const location = useLocation();
 
+    const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
     const toggleClub = () => {setOpenClub(!openClub)}
+    const toggleSports = () => setOpenSports(!openSports);
+
 
     const handleMenuOpen = () => {
       setIsMenuOpen(!isMenuOpen)
     }
 
-    const closeMenu = () => {
+    const closeAllMenus  = () => {
       setIsMenuOpen(false);
       setOpenClub(false); // Закрывает подменю тоже, если оно открыто
+      setOpenSports(false);
     };
 
     useEffect(() => {
@@ -41,7 +46,7 @@ export default function () {
       if(element){
         element.scrollIntoView({behavior: 'smooth'});
       }
-      closeMenu();
+      closeAllMenus();
     }
 
     const handleNavigation = (id) => {
@@ -76,7 +81,12 @@ export default function () {
                         <li onClick={() => handleNavigation("start")}><Link to={'/'}>Sakums</Link></li>
                         <li id='club'>Klubs
                           <ul className='submenu'>
-                            <li><Link to={'/fighter'}>Sports</Link></li>
+                            <li className='sports-menu'>Sports
+                              <ul id='kik-menu' className='submenu'>
+                                <li> <Link to={'/fighter'}>Kikbokss</Link></li>
+                              </ul>
+                            </li>
+                            <li><Link to={'/rate'}>Reitings</Link></li>
                           </ul>
                         </li>
                         <li onClick={() => handleNavigation("coaches")}>Treneri</li>
@@ -86,7 +96,7 @@ export default function () {
                         <li onClick={() => handleNavigation("contact")}>Kontakti</li>
                     </ul>
                     <ul className={`menu-mobile ${isMenuOpen ? 'open': ''}`}>
-                        <li onClick={closeMenu}><Link to={'/'}>Sakums</Link></li>
+                        <li onClick={closeAllMenus}><Link to={'/'}>Sakums</Link></li>
                         <li 
                         id='club' 
                         onClick={toggleClub}
@@ -94,16 +104,38 @@ export default function () {
                         >
                           Klubs
                             <ul className='submenu'>
-                            <li onClick={closeMenu}>
-                              <Link to={'/fighter'}>Sports</Link>
+                            <li 
+                              className={`sports-menu ${
+                                openSports ? 'open' : ''
+                              }`}
+                              onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleSports();
+                              }}
+                          >
+                            Sports
+                              <ul id='kik-menu' className='submenu'>
+                                <li onClick={closeAllMenus}> <Link to={'/fighter'}>Kikbokss</Link></li>
+                              </ul>
                             </li>
+                            <li><Link to={'/rate'}>Reitings</Link></li>
                           </ul>
                         </li>
-                        <li onClick={() => handleNavigation("coaches")}>Treneri</li>
-                        <li onClick={() => handleNavigation("calendar")}>Kalendars</li>
-                        <li onClick={() => handleNavigation("price")}>Pakalpojumi</li>
-                        <li onClick={() => handleNavigation("map")}>Karte</li>
-                        <li onClick={() => handleNavigation("contact-mobile")}>Kontakti</li>
+                        <li onClick={closeAllMenus}>
+                                <Link to="#coaches">Treneri</Link>
+                            </li>
+                            <li onClick={closeAllMenus}>
+                                <Link to="#calendar">Kalendārs</Link>
+                            </li>
+                            <li onClick={closeAllMenus}>
+                                <Link to="#price">Pakalpojumi</Link>
+                            </li>
+                            <li onClick={closeAllMenus}>
+                                <Link to="#map">Karte</Link>
+                            </li>
+                            <li onClick={closeAllMenus}>
+                                <Link to="#contact-mobile">Kontakti</Link>
+                            </li>
                     </ul>
                 </div>
                 <div className='language-block'></div>
