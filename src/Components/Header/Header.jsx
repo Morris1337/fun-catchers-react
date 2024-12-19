@@ -3,12 +3,15 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import FcLogo from './Logo-design_FunCatchers_2020_Agness_black-removebg-preview.png'
 import './header.scss'
 import menu from './list.svg'
+import Acc from './accountLog.svg'
+import Login from '../../Pages/account/LogIn/Login'
 
 export default function () {
     const [isScrolled, setIsScrolled] = useState(false);
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [openClub, setOpenClub] = useState(false);
     const [openSports, setOpenSports] = useState(false);
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -16,6 +19,8 @@ export default function () {
     const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
     const toggleClub = () => {setOpenClub(!openClub)}
     const toggleSports = () => setOpenSports(!openSports);
+    const openModal = () => setIsModalOpen(true);
+    const closeModal = () => setIsModalOpen(false);
 
 
     const handleMenuOpen = () => {
@@ -96,6 +101,9 @@ export default function () {
                         <li onClick={() => handleNavigation("contact")}>Kontakti</li>
                     </ul>
                     <ul className={`menu-mobile ${isMenuOpen ? 'open': ''}`}>
+                        <div onClick={openModal} style={{ cursor: 'pointer' }}>
+                          <img src={Acc} alt="" />
+                        </div>
                         <li onClick={closeAllMenus}><Link to={'/'}>Sakums</Link></li>
                         <li 
                         id='club' 
@@ -139,8 +147,18 @@ export default function () {
                     </ul>
                 </div>
                 <div className='language-block'></div>
+                <div className='account-logo' onClick={openModal} style={{ cursor: 'pointer' }}>
+                  {/* <img src={Acc} alt="" /> */}
+                  <Link><img src={Acc} alt="" /></Link>
+                </div>
             </div>
         </div>
+        {/* Модальное окно */}
+      {isModalOpen && (
+        <div className="modal-overlay" onClick={closeModal}>
+          <Login closeModal={closeModal}/>
+        </div>
+      )}
     </div>
   )
 }

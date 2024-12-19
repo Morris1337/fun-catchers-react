@@ -6,11 +6,16 @@ import Footer from './Components/Footer/Footer';
 import Map from './Components/Main/Main-Components/Map/Map';
 import Fighter from './Pages/fighters/Fighter';
 import Rate from './Pages/Rate/Rate';
-
+import Account from './Pages/account/Account';
+import Login from './Pages/account/LogIn/Login';
+import Register from './Pages/account/Register/Register';
+import { AuthProvider } from './Context/AuthContext';
+import Profile from './Pages/account/profile/Profile';
 function App() {
   return (
     <>
       <HashRouter>
+      <AuthProvider>
         <Header />
         <Routes>
           {/* Перенаправление на /main */}
@@ -21,8 +26,14 @@ function App() {
           <Route path='/fighter' element={<Fighter />} />
           <Route path='/map' element={<Map />} />
           <Route path='/rate' element={<Rate />} />
+          <Route path='/login' element={<Login />} />
+          <Route path='/register' element={<Register/>} />
+          <Route path="/account" element={<Account />}>
+            <Route path="profile/:id" element={<Profile />} />
+          </Route>
         </Routes>
         <Footer />
+        </AuthProvider>
       </HashRouter>
     </>
   );

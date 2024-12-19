@@ -23,6 +23,7 @@
         }
         .right-block{
             // width: 200px;
+            display: flex;
             .menu-block{
                 width: auto;
                 .menu-computer{
@@ -148,6 +149,19 @@
                             };
                         }
                     }
+                }
+            }
+            .account-logo{
+                margin: 5px;
+                margin-top: 16px;
+                cursor: pointer;
+                img{
+                    background-color: white;
+                    border-radius: 5px;
+                    width: 20px;
+                }
+                @media screen and (max-width:420px) {
+                    display: none;
                 }
             }
         }
