@@ -2,65 +2,108 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const pool = require('../db');
 
-console.log('JWT_SECRET:', process.env.JWT_SECRET);
 // Регистрация пользователя
 const registerUser = async (req, res) => {
-    const { username, email, password, birth_date, weight } = req.body;
-
     try {
-        // Проверка на существующий email
-        const userExists = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
-        if (userExists.rows.length > 0) {
-            return res.status(400).json({ message: 'User already exists' });
-        }
-
-        // Хеширование пароля
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        // Вставка в базу данных
-        const newUser = await pool.query(
-            'INSERT INTO users (username, email, password, birth_date, weight) VALUES ($1, $2, $3, $4, $5) RETURNING id, username, email',
-            [username, email, hashedPassword, birth_date, weight]
-        );
-
-        res.status(201).json({ message: 'User registered successfully', user: newUser.rows[0] });
-    } catch (err) {
-        console.error(err.message);
-        res.status(500).send('Server Error');
+      const {
+        username,
+        email,
+        password,
+        first_name,
+        last_name,
+        birth_date,
+        weight,
+      } = req.body;
+  
+      const hashedPassword = await bcrypt.hash(password, 10);
+  
+      await pool.query(
+        `INSERT INTO users (username, email, password, first_name, last_name, birth_date, weight)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [username, email, hashedPassword, first_name, last_name, birth_date, weight]
+      );
+  
+      res.status(201).json({ message: "User registered successfully" });
+    } catch (error) {
+      console.error("Ошибка при регистрации:", error);
+      res.status(500).json({ message: "Ошибка сервера" });
     }
-};
+  };
+  
 
 // Логин пользователя
-const loginUser = async (req, res) => {
-    const { email, password } = req.body;
+const generateAccessToken = (user) => {
+    return jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '15m' });
+  };
+  
+  const generateRefreshToken = (user) => {
+    return jwt.sign(user, process.env.JWT_REFRESH_SECRET, { expiresIn: '7d' });
+  };
 
+  const loginUser = async (req, res) => {
+    const { username, password } = req.body;
+  
     try {
-        // Поиск пользователя
-        const user = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
-        if (user.rows.length === 0) {
-            return res.status(400).json({ message: 'Invalid credentials' });
-        }
+      const user = await pool.query('SELECT * FROM users WHERE username = $1', [username]);
+  
+      if (user.rows.length === 0) {
+        return res.status(404).json({ message: 'Пользователь не найден' });
+      }
+  
+      const validPassword = await bcrypt.compare(password, user.rows[0].password);
+      if (!validPassword) {
+        return res.status(401).json({ message: 'Неверный пароль' });
+      }
+  
+      const payload = { id: user.rows[0].id, role: user.rows[0].role };
 
-        // Проверка пароля
-        const validPassword = await bcrypt.compare(password, user.rows[0].password);
-        if (!validPassword) {
-            return res.status(400).json({ message: 'Invalid credentials' });
-        }
+      const accessToken = generateAccessToken(payload);
+      const refreshToken = generateRefreshToken(payload);
 
-        // Создание JWT-токена
-        const token = jwt.sign(
-            { id: user.rows[0].id },
-            process.env.JWT_SECRET, // Ключ для подписи
-            { expiresIn: '1h' }
-        );
-        
+      // Сохранение refreshToken в базе данных
+      await pool.query('UPDATE users SET refresh_token = $1 WHERE id = $2', [refreshToken, user.rows[0].id]);
 
-        res.json({ message: 'Login successful', token });
+      res.json({ token: accessToken, refreshToken, id: user.rows[0].id });
+
     } catch (err) {
-        console.error(err.message);
-        res.status(500).send('Server Error');
+      console.error('Ошибка при входе:', err);
+      res.status(500).json({ message: 'Ошибка сервера' });
     }
-};
+  };
+  
 
 
-module.exports = { registerUser, loginUser };
+  const refreshToken = async (req, res) => {
+    const { token } = req.body;
+  
+    if (!token) {
+      return res.status(401).json({ message: 'No token provided' });
+    }
+  
+    try {
+      const user = await pool.query('SELECT * FROM users WHERE refresh_token = $1', [token]);
+  
+      if (user.rows.length === 0) {
+        return res.status(403).json({ message: 'Invalid refresh token' });
+      }
+  
+      jwt.verify(token, process.env.JWT_REFRESH_SECRET, (err, decoded) => {
+        if (err) {
+          return res.status(403).json({ message: 'Invalid refresh token' });
+        }
+  
+        const payload = { id: decoded.id, role: decoded.role };
+        const newAccessToken = generateAccessToken(payload);
+  
+        res.json({ accessToken: newAccessToken });
+      });
+    } catch (err) {
+      console.error('Ошибка при обновлении токена:', err);
+      res.status(500).json({ message: 'Server error' });
+    }
+  };
+
+  
+  
+
+module.exports = { registerUser, loginUser, refreshToken };

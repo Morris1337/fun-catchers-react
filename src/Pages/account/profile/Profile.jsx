@@ -1,29 +1,63 @@
 import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import './profile.scss';
+import API from '../../../utils/api';
 
 export default function Profile() {
   const { id } = useParams(); // Получаем ID из URL
+  const navigate = useNavigate();
   const [profileData, setProfileData] = useState(null);
 
+  const userId = id || localStorage.getItem('userId'); // Получаем ID из URL или localStorage
+
   useEffect(() => {
+    if (!id) return;
+  
     const fetchProfile = async () => {
       try {
-        console.log('Запрашиваем ID:', id);
-        const response = await axios.get(`http://localhost:3001/api/users/${id}`);
+        const response = await API.get(`/users/${id}`);
         setProfileData(response.data);
       } catch (error) {
         console.error('Ошибка при загрузке профиля:', error);
       }
     };
-
-    if (id) fetchProfile();
+  
+    fetchProfile();
   }, [id]);
+
+  
+  useEffect(() => {
+    const token = localStorage.getItem('accessToken');
+    // const role = localStorage.getItem('role');
+
+    // Если токена нет, перенаправляем на логин
+    if (!token) {
+      navigate('/login');
+      return;
+    }
+
+    const fetchProfile = async () => {
+      try {
+        const response = await API.get(`http://localhost:3001/api/users/${userId}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        console.log('Profile Data:', response.data); // Проверьте, возвращаются ли данные
+        setProfileData(response.data);
+      } catch (error) {
+        console.error('Ошибка при загрузке профиля:', error);
+        navigate('/login'); // Если ошибка, перенаправляем на логин
+      }
+    };
+
+    fetchProfile();
+  }, [id, navigate]);
 
   if (!profileData) {
     return <div>Загрузка...</div>;
   }
+  console.log('Profile Data:', profileData);
+
 
   return (
     <div className="profile-container">
@@ -45,13 +79,17 @@ export default function Profile() {
         <div className="user-info">
           <h2>{profileData.username}</h2>
           <div className='user-info-birth'>
-            <p>Date: {profileData.date}</p>
-            {/* <p>Age: 25</p> */}
+            <p>Vards, uzvards:{profileData.first_name}{profileData.last_name} </p>
+            <p>Date: {profileData.birth_date}</p>
+            <p>Talr:{}</p>
+            <p>Mācību/darba vieta:{}</p>
+          
+            <p>Dzimums:{profileData.gender}</p>
+            <p>Weight: {profileData.weight}</p>
+            <p>Category: Fighter</p>
+            <p>ID: {id}</p>
+            <p></p>
           </div>
-          <p>Weight: {profileData.weight}</p>
-          <p>Category: Fighter</p>
-          <p>ID: {id}</p>
-          <p></p>
         </div>
       </div>
 
@@ -69,12 +107,8 @@ export default function Profile() {
               <h4>15</h4>
             </div>
             <div>
-              <span>Wins</span>
+              <span>Events</span>
               <h4>10</h4>
-            </div>
-            <div>
-              <span>Losses</span>
-              <h4>5</h4>
             </div>
           </div>
         </div>

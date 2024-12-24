@@ -11,6 +11,7 @@ import Login from './Pages/account/LogIn/Login';
 import Register from './Pages/account/Register/Register';
 import { AuthProvider } from './Context/AuthContext';
 import Profile from './Pages/account/profile/Profile';
+import Settings from './Pages/account/Settings/Settings';
 function App() {
   return (
     <>
@@ -31,6 +32,7 @@ function App() {
           <Route path="/account" element={<Account />}>
             <Route path="profile/:id" element={<Profile />} />
           </Route>
+          <Route path='/settings' element={<Settings/>}/>
         </Routes>
         <Footer />
         </AuthProvider>

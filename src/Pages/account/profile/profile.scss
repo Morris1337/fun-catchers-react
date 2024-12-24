@@ -59,6 +59,7 @@
     }
     .user-info-birth{
         display: flex;
+        flex-direction: column;
         justify-content: center;
         p{
             margin-left: 10px;

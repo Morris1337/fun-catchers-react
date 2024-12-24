@@ -1,143 +1,76 @@
-import React, {useState, useEffect} from 'react';
-import FighterCard from './FighterCard/FighterCard'
-import { FighterList } from './FighterList/FighterList';
-import './fighter.scss'
-import PasswordForm from '../Password/PasswordForm';
+import React, { useState, useEffect } from 'react';
+import FighterCard from './FighterCard/FighterCard'; // Импорт вашего компонента
+import './fighter.scss';
 
 export default function Fighter() {
   const [authenticated, setAuthenticated] = useState(false);
+  const [users, setUsers] = useState([]); // Данные пользователей
+  const [error, setError] = useState('');
 
+  // Проверяем аутентификацию
   useEffect(() => {
-    const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
-    setAuthenticated(isAuthenticated);
+    const token = localStorage.getItem('token');
+    setAuthenticated(!!token); // Если токен есть, пользователь авторизован
   }, []);
 
-  const handlePasswordCorrect = () => {
-    setAuthenticated(true);
-  };
+  // Загружаем список пользователей
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const response = await fetch('http://localhost:3001/api/users/', {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('token')}`,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error(`Ошибка загрузки: ${response.status}`);
+        }
+
+        const data = await response.json();
+        setUsers(data); // Сохраняем данные пользователей
+      } catch (err) {
+        console.error('Ошибка загрузки данных:', err);
+        setError('Не удалось загрузить список пользователей.');
+      }
+    };
+
+    fetchUsers();
+  }, []);
+
   const handleLogout = () => {
-    localStorage.removeItem('isAuthenticated');
+    localStorage.removeItem('token');
     setAuthenticated(false);
   };
-
-      // Порядок сортировки категорий
-  const categoriesOrder = [
-    'Pieagušie 19+',
-    'Juniori 16-18 gadi',
-    'Vecākie kadeti 13-15 gadi',
-    'Jaunākie kadeti 10-12 gadi',
-    'Bērni 7-9 gadi',
-    "Jaunākie sportisti",
-    'Неопределено',
-  ];
-
-  // Сортируем список бойцов
-  const sortedFighters = FighterList.sort((a, b) => {
-    return (
-      categoriesOrder.indexOf(a.category) - categoriesOrder.indexOf(b.category)
-    );
-  });
-  // Группируем спортсменов по категориям
-  const groupedFighters = FighterList.reduce((acc, fighter) => {
-    if (!acc[fighter.category]) {
-      acc[fighter.category] = [];
-    }
-    acc[fighter.category].push(fighter);
-    return acc;
-  }, {});
-
   return (
-    <div className='fighter-category-container'>
+    <div className="fighter-category-container">
+      {!authenticated ? (
         <div>
-          <h2>Informācija atvērta tikai klubu biedriem</h2>
+          <p>Для доступа к информации необходимо авторизоваться.</p>
         </div>
-            {!authenticated ? (
-        <PasswordForm onPasswordCorrect={handlePasswordCorrect} />
       ) : (
         <div>
-      <div className='fighter-category-info-conteiner'>
-        {/* <div className='fighter-category-info-tatami'>
-          Tatami
-          <div className='fighter-category-info-tatami-open'>
-              <ul>
-                <li className='fighter-category-info-CH'>Children (CH) (7, 8, 9 years old)
-                  <div>
-                    <div>
-                      <p className='fighter-category-info-tatami-title'>
-                        Boys / Girls
-                      </p>
-                      <p className='fighter-category-info-weight'>
-                        -18 <br />
-                        -21 <br />
-                        -24 <br />
-                        -27 <br />
-                        -30 <br />
-                        -33 <br />
-                        -36 <br />
-                        +36 <br />
-                      </p>
-                    </div>
-                  </div>
-                </li>
-                <li className='fighter-category-info-YC'>Younger Cadets (YC) (10, 11, 12 years old) 
-                <div>
-                    <div>
-                      <p className='fighter-category-info-tatami-title'>
-                        Boys / Girls
-                      </p>
-                      <p className='fighter-category-info-weight'>
-                        -28 <br />
-                        -32 <br />
-                        -37 <br />
-                        -42 <br />
-                        -47 <br />
-                        -47 <br />
-                      </p>
-                    </div>
-                  </div>
-                </li>
-                <li>Older Cadets (OC) (13, 14, 15 years old)</li>
-                <li>Juniors (J) (16, 17, 18 years old)</li>
-                <li>Seniors (S) (from age 19 to 40)</li>
-                <li>Master Class (Veterans) (V) (from age 41 to 55 years)</li>
-              </ul>
-          </div>
-        </div> */}
-        {/* <div className='fighter-category-info-ring'>
-          Ring
-        </div> */}
-      </div>
-      <div>
-        <h2>Sportisti</h2>
-      </div>
-      {/* Отображаем группы по категориям */}
-      {Object.entries(groupedFighters).map(([category, fighters, discipline, activityRate]) => (
-        <div key={category} className='fighter-category-block'>
-          {/* Название категории */}
-          <h3>
-            {category}
-          </h3>
-          <hr className='line-for-fighter'/>
-          {/* Карточки спортсменов */}
-          <div className='fighter-card-block'>
-            {fighters.map((fighter, index) => (
-              <FighterCard
-                key={index}
-                img={fighter.img}
-                fighter={fighter.fighter}
-                discipline={fighter.discipline}
-                activityRate={fighter.activityRate}
-                wight={authenticated ? fighter.wight : 'Требуется пароль'}
-                // category={fighter.category}
-              />
-            ))}
-          </div>
+          <h2>Список зарегистрированных пользователей</h2>
+          {error && <p style={{ color: 'red' }}>{error}</p>}
+          {users.length === 0 ? (
+            <p>Нет зарегистрированных пользователей.</p>
+          ) : (
+            <div className="fighter-card-block">
+              {users.map((fighter, index) => (
+                <FighterCard
+                  key={index}
+                  img={fighter.img}
+                  fighter={fighter.username}
+                  discipline={fighter.discipline}
+                  activityRate={fighter.activity_rate}
+                  wight={fighter.weight}
+                />
+                
+              ))}
+            </div>
+          )}
         </div>
-      ))}
-      </div>
       )}
-      <button onClick={handleLogout}>Выйти</button>
     </div>
-    
   );
 }

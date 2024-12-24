@@ -1,0 +1,19 @@
+.container-account{
+    display: flex;
+    .block-profile-menu{
+        color: white;
+        ul{
+            padding-inline-start: 10px;
+            li{
+                list-style: none;
+                cursor: pointer;
+            }
+        }
+        }
+    
+    .block-profile-content{
+        display: contents;
+        // width: 1200px;
+        align-items: center;
+    }
+}

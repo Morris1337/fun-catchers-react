@@ -4,6 +4,7 @@ import FcLogo from './Logo-design_FunCatchers_2020_Agness_black-removebg-preview
 import './header.scss'
 import menu from './list.svg'
 import Acc from './accountLog.svg'
+import AccIn from './accountIn.svg'
 import Login from '../../Pages/account/LogIn/Login'
 
 export default function () {
@@ -12,6 +13,7 @@ export default function () {
     const [openClub, setOpenClub] = useState(false);
     const [openSports, setOpenSports] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isAuthenticated, setIsAuthenticated] = useState(false); // Состояние аутентификации
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -22,6 +24,20 @@ export default function () {
     const openModal = () => setIsModalOpen(true);
     const closeModal = () => setIsModalOpen(false);
 
+    useEffect(() => {
+      // Проверяем, есть ли токен в localStorage
+      const token = localStorage.getItem('token');
+      setIsAuthenticated(!!token); // Если токен есть, пользователь аутентифицирован
+    }, [location]); // Обновляем состояние при изменении маршрута
+
+    const handleAccountClick = () => {
+      if (isAuthenticated) {
+        const userId = localStorage.getItem('userId'); // Получаем ID пользователя
+        navigate(`/account/profile/${userId}`); // Переход в профиль
+      } else {
+        openModal(); // Открываем модальное окно логина
+      }
+    };
 
     const handleMenuOpen = () => {
       setIsMenuOpen(!isMenuOpen)
@@ -101,8 +117,8 @@ export default function () {
                         <li onClick={() => handleNavigation("contact")}>Kontakti</li>
                     </ul>
                     <ul className={`menu-mobile ${isMenuOpen ? 'open': ''}`}>
-                        <div onClick={openModal} style={{ cursor: 'pointer' }}>
-                          <img src={Acc} alt="" />
+                        <div onClick={handleAccountClick} style={{ cursor: 'pointer' }}>
+                          <Link><img src={isAuthenticated ? AccIn : Acc} alt="" /></Link>
                         </div>
                         <li onClick={closeAllMenus}><Link to={'/'}>Sakums</Link></li>
                         <li 
@@ -147,9 +163,9 @@ export default function () {
                     </ul>
                 </div>
                 <div className='language-block'></div>
-                <div className='account-logo' onClick={openModal} style={{ cursor: 'pointer' }}>
+                <div className='account-logo' onClick={handleAccountClick} style={{ cursor: 'pointer' }}>
                   {/* <img src={Acc} alt="" /> */}
-                  <Link><img src={Acc} alt="" /></Link>
+                  <Link><img src={isAuthenticated ? AccIn : Acc} alt="" /></Link>
                 </div>
             </div>
         </div>

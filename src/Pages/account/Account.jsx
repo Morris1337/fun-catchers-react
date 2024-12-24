@@ -1,23 +1,61 @@
 import React, {useState, useEffect} from 'react'
+import { Outlet, useNavigate } from 'react-router-dom';
 import Profile from './profile/Profile'
+import './account.scss'
 
 export default function Account() {
-    const [content, setContent] = useState(<Profile />)
+    const navigate = useNavigate(); // Хук для навигации
 
-    const showProfile = () => setContent(<Profile />);
+    // Функция выхода из аккаунта
+    const handleLogout = () => {
+      // Удаляем токен и ID пользователя из localStorage
+      localStorage.removeItem('token');
+      localStorage.removeItem('userId');
+  
+      // Перенаправляем пользователя на главную страницу
+      navigate('/');
+    };
+
+      // Функция для открытия профиля
+  const handleProfile = () => {
+    const userId = localStorage.getItem('userId'); // Получаем ID пользователя из localStorage
+    if (userId) {
+      navigate(`/account/profile/${userId}`); // Переход на профиль
+    } else {
+      navigate('/login'); // Если ID нет, перенаправляем на логин
+    }
+  };
+
+  const handleAllUsers = () => {
+    const userId = localStorage.getItem('userId'); // Получаем ID пользователя из localStorage
+    if (userId) {
+      navigate(`/fighter`); // Переход на профиль
+    } else {
+      navigate('/login'); // Если ID нет, перенаправляем на логин
+    }
+  };
+
+  const settings = () => {
+    const userId = localStorage.getItem('userId'); // Получаем ID пользователя из localStorage
+    if (userId) {
+      navigate(`/settings`); // Переход на профиль
+    } else {
+      navigate('/login'); // Если ID нет, перенаправляем на логин
+    }
+  };
   return (
-    <div>
+    <div className='container-account'>
         <div className='block-profile-menu'>
             <ul>
-                <li><button onClick={showProfile}>Profile</button></li>
+                <li onClick={handleProfile}>Profile</li>
                 <li>Manie activitates</li>
-                <li></li>
-                <li></li>
-                <li></li>
+                <li onClick={settings}>Iestatījumi</li>
+                <li onClick={handleAllUsers}>Klubu biedri</li>
+                <li onClick={handleLogout} style={{ color: 'red'}}>Iziet</li>
             </ul>
         </div>
         <div className='block-profile-content'>
-            {content}
+            <Outlet/>
         </div>
     </div>
   )

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
+import API from '../../../utils/api';
 
 const Register = () => {
     const [formData, setFormData] = useState({
@@ -17,7 +18,7 @@ const Register = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            const response = await axios.post('http://localhost:3001/api/users/register', formData);
+            const response = await API.post('http://localhost:3001/api/users/register', formData);
             console.log(response.data);
             alert('Registration successful!');
         } catch (err) {
