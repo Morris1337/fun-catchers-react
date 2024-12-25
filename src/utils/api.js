@@ -52,5 +52,22 @@ API.interceptors.response.use(
   }
 );
 
+// Функция обновления токена
+const refreshAccessToken = async () => {
+    try {
+        const refreshToken = localStorage.getItem('refreshToken');
+        const response = await axios.post('http://localhost:3001/api/refresh', { token: refreshToken });
+        const { accessToken } = response.data;
+
+        // Сохраняем новый токен
+        localStorage.setItem('accessToken', accessToken);
+        return accessToken;
+    } catch (err) {
+        console.error('Ошибка при обновлении токена:', err);
+        return null;
+    }
+};
+
+
 // Экспортируем настроенный экземпляр axios
 export default API;

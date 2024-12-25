@@ -27,6 +27,7 @@ export default function Settings() {
       try {
         const response = await API.get('/users/profile');
         const data = response.data;
+        console.log('Ответ от API:', data.nodarbibas);
     
         // Убедитесь, что nodarbibas всегда массив
         data.nodarbibas = Array.isArray(data.nodarbibas) ? data.nodarbibas : [];
@@ -34,6 +35,7 @@ export default function Settings() {
       } catch (err) {
         console.error('Ошибка при загрузке профиля:', err);
       }
+      console.log('Данные профиля на фронтенде:', profileData.nodarbibas);
     };
     fetchProfile();
   }, []);
@@ -112,19 +114,23 @@ export default function Settings() {
         <label>Talrunis</label>
         <input
           type="text"
-          name="talrunis"
-          value={profileData.talrunis}
+          name="phone"
+          value={profileData.phone}
           onChange={handleChange}
         />
       </div>
       <div>
         <label>Dzimums</label>
-        <input
+        <select
           type="text"
-          name="dzimums"
-          value={profileData.dzimums}
+          name="gender"
+          value={profileData.gender}
           onChange={handleChange}
-        />
+        >
+          <option value="">Выберите пол</option>
+          <option value="Virietis">Virietis</option>
+          <option value="Sieviete">Sieviete</option>
+        </select>
       </div>
       <div>
         <label>Svars</label>
@@ -147,7 +153,7 @@ export default function Settings() {
                   <input
                     type="checkbox"
                     value={option}
-                    checked={profileData.nodarbibas?.includes(option) || false}
+                    checked={profileData.nodarbibas.includes(option)}
                     onChange={handleCheckboxChange}
                   />
                   {option}

@@ -50,7 +50,6 @@ const jwt = require('jsonwebtoken');
 // Получение данных текущего пользователя
 const getProfile = async (req, res) => {
   try {
-    // Извлекаем ID пользователя из токена
     const token = req.headers.authorization?.split(' ')[1];
     if (!token) {
       return res.status(401).json({ message: 'No token provided' });
@@ -59,16 +58,21 @@ const getProfile = async (req, res) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const userId = decoded.id;
 
-    const user = await pool.query(
-      'SELECT id, username, email, birth_date, weight, role, category FROM users WHERE id = $1',
+    // Запрос к базе данных
+    const result = await pool.query(
+      `SELECT TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, id, username, email, first_name, last_name, macibu_darba_vieta, weight, role, category, phone, gender, nodarbibas 
+       FROM users 
+       WHERE id = $1`,
       [userId]
     );
 
-    if (user.rows.length === 0) {
+    if (result.rows.length === 0) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    res.json(user.rows[0]);
+    const user = result.rows[0]; // Определяем переменную `user`
+        // Преобразуем поле nodarbibas в массив
+    res.json(user);
   } catch (err) {
     console.error('Ошибка сервера:', err.message);
     res.status(500).json({ message: 'Server error' });
@@ -86,34 +90,36 @@ const updateProfile = async (req, res) => {
     const userId = decoded.id;
 
     const {
-      first_name,
-      last_name,
-      birth_date,
-      macibu_darba_vieta,
-      phone,
-      gender,
-      weight,
-      nodarbibas,
-    } = req.body;
-    
-    const updatedUser = await pool.query(
-      `UPDATE users 
-       SET first_name = $1, last_name = $2, birth_date = $3,
-           macibu_darba_vieta = $4, phone = $5, gender = $6,
-           weight = $7, nodarbibas = $8
-       WHERE id = $9 RETURNING *`,
-      [
-        first_name,
-        last_name,
-        birth_date,
-        macibu_darba_vieta,
-        phone,
-        gender,
-        weight,
-        JSON.stringify(nodarbibas), // Если это массив
-        userId,
-      ]
-    );
+  first_name,
+  last_name,
+  birth_date,
+  macibu_darba_vieta,
+  phone,
+  gender,
+  weight,
+  nodarbibas,
+} = req.body;
+// console.log('Полученные данные:', req.body);
+
+const updatedUser = await pool.query(
+  `UPDATE users 
+   SET first_name = $1, last_name = $2, birth_date = $3,
+       macibu_darba_vieta = $4, phone = $5, gender = $6,
+       weight = $7, nodarbibas = $8
+   WHERE id = $9 RETURNING *`,
+  [
+    first_name,
+    last_name,
+    birth_date,
+    macibu_darba_vieta,
+    phone,
+    gender,
+    weight,
+    JSON.stringify(nodarbibas), // Если это массив
+    userId,
+  ]
+);
+// console.log('Обновлённые данные:', updatedUser.rows[0]); // Проверьте, что данные обновлены
 
     res.json({
       message: "Profile updated successfully",

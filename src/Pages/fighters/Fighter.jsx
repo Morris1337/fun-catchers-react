@@ -9,7 +9,7 @@ export default function Fighter() {
 
   // Проверяем аутентификацию
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem('accessToken');
     setAuthenticated(!!token); // Если токен есть, пользователь авторизован
   }, []);
 
@@ -19,7 +19,7 @@ export default function Fighter() {
       try {
         const response = await fetch('http://localhost:3001/api/users/', {
           headers: {
-            Authorization: `Bearer ${localStorage.getItem('token')}`,
+            Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
           },
         });
 
@@ -39,7 +39,7 @@ export default function Fighter() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
+    localStorage.removeItem('accessToken');
     setAuthenticated(false);
   };
   return (

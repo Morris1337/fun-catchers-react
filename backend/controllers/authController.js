@@ -15,8 +15,7 @@ const registerUser = async (req, res) => {
         weight,
       } = req.body;
   
-      const hashedPassword = await bcrypt.hash(password, 10);
-  
+      const hashedPassword = await bcrypt.hash(password, 10)
       await pool.query(
         `INSERT INTO users (username, email, password, first_name, last_name, birth_date, weight)
          VALUES ($1, $2, $3, $4, $5, $6, $7)`,
@@ -33,7 +32,7 @@ const registerUser = async (req, res) => {
 
 // Логин пользователя
 const generateAccessToken = (user) => {
-    return jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '15m' });
+    return jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '1h' });
   };
   
   const generateRefreshToken = (user) => {
@@ -74,35 +73,35 @@ const generateAccessToken = (user) => {
 
 
   const refreshToken = async (req, res) => {
-    const { token } = req.body;
-  
-    if (!token) {
-      return res.status(401).json({ message: 'No token provided' });
+  const { token } = req.body;
+
+  if (!token) {
+    return res.status(401).json({ message: 'No token provided' });
+  }
+
+  try {
+    const user = await pool.query('SELECT * FROM users WHERE refresh_token = $1', [token]);
+
+    if (user.rows.length === 0) {
+      return res.status(403).json({ message: 'Invalid refresh token' });
     }
-  
-    try {
-      const user = await pool.query('SELECT * FROM users WHERE refresh_token = $1', [token]);
-  
-      if (user.rows.length === 0) {
+
+    jwt.verify(token, process.env.JWT_REFRESH_SECRET, (err, decoded) => {
+      if (err) {
         return res.status(403).json({ message: 'Invalid refresh token' });
       }
-  
-      jwt.verify(token, process.env.JWT_REFRESH_SECRET, (err, decoded) => {
-        if (err) {
-          return res.status(403).json({ message: 'Invalid refresh token' });
-        }
-  
-        const payload = { id: decoded.id, role: decoded.role };
-        const newAccessToken = generateAccessToken(payload);
-  
-        res.json({ accessToken: newAccessToken });
-      });
-    } catch (err) {
-      console.error('Ошибка при обновлении токена:', err);
-      res.status(500).json({ message: 'Server error' });
-    }
-  };
-  
+
+      const payload = { id: decoded.id, role: decoded.role };
+      const newAccessToken = generateAccessToken(payload);
+
+      res.json({ accessToken: newAccessToken });
+    });
+  } catch (err) {
+    console.error('Ошибка при обновлении токена:', err);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
 
   
   
