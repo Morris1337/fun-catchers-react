@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import moment from 'moment';
 import axios from 'axios';
 import './profile.scss';
 import API from '../../../utils/api';
@@ -79,14 +80,14 @@ export default function Profile() {
         <div className="user-info">
           <h2>{profileData.username}</h2>
           <div className='user-info-birth'>
-            <p>Vards, uzvards:{profileData.first_name}{profileData.last_name} </p>
-            <p>Date: {profileData.birth_date}</p>
-            <p>Talr:{}</p>
-            <p>Mācību/darba vieta:{}</p>
+            <p>Vards, uzvards:{profileData.first_name} {profileData.last_name} </p>
+            <p>Date: {moment(profileData.birth_date).format('DD/MM/YYYY')}</p>            
+            <p>Talr:{profileData.phone}</p>
+            <p>Mācību/darba vieta:{profileData.macibu_darba_vieta}</p>
           
             <p>Dzimums:{profileData.gender}</p>
             <p>Weight: {profileData.weight}</p>
-            <p>Category: Fighter</p>
+            <p>Noarbibas: {profileData.nodarbibas}</p>
             <p>ID: {id}</p>
             <p></p>
           </div>

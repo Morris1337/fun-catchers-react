@@ -26,7 +26,7 @@ export default function () {
 
     useEffect(() => {
       // Проверяем, есть ли токен в localStorage
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('accessToken');
       setIsAuthenticated(!!token); // Если токен есть, пользователь аутентифицирован
     }, [location]); // Обновляем состояние при изменении маршрута
 

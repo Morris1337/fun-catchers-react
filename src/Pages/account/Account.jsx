@@ -9,7 +9,8 @@ export default function Account() {
     // Функция выхода из аккаунта
     const handleLogout = () => {
       // Удаляем токен и ID пользователя из localStorage
-      localStorage.removeItem('token');
+      console.log('Вызов handleLogout');
+      localStorage.removeItem('accessToken');
       localStorage.removeItem('userId');
   
       // Перенаправляем пользователя на главную страницу
@@ -43,6 +44,8 @@ export default function Account() {
       navigate('/login'); // Если ID нет, перенаправляем на логин
     }
   };
+
+
   return (
     <div className='container-account'>
         <div className='block-profile-menu'>

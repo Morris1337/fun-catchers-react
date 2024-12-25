@@ -31,10 +31,8 @@ const getUserById = async (req, res) => {
   const { id } = req.params;
 
   try {
-    const user = await pool.query(
-      'SELECT id, username, email, birth_date, weight, role, category FROM users WHERE id = $1',
-      [id]
-    );
+    const user = await pool.query('SELECT * FROM users WHERE id = $1', [id]);
+
 
     if (user.rows.length === 0) {
       return res.status(404).json({ message: 'User not found' });
@@ -91,28 +89,20 @@ const updateProfile = async (req, res) => {
       first_name,
       last_name,
       birth_date,
-      weight,
+      macibu_darba_vieta,
       phone,
       gender,
-      macibu_darba_vieta,
+      weight,
       nodarbibas,
     } = req.body;
-
-    // Проверяем наличие обязательных полей
-    if (!birth_date || !weight) {
-      return res.status(400).json({
-        message: "Некоторые обязательные поля отсутствуют или некорректны",
-      });
-    }
-
+    
     const updatedUser = await pool.query(
       `UPDATE users 
        SET first_name = $1, last_name = $2, birth_date = $3,
-           macibu_darba_vieta = $4, phone = $5, gender = $6, 
+           macibu_darba_vieta = $4, phone = $5, gender = $6,
            weight = $7, nodarbibas = $8
-       WHERE id = $9 
-       RETURNING *`,
-       [
+       WHERE id = $9 RETURNING *`,
+      [
         first_name,
         last_name,
         birth_date,
@@ -120,7 +110,7 @@ const updateProfile = async (req, res) => {
         phone,
         gender,
         weight,
-        JSON.stringify(nodarbibas),
+        JSON.stringify(nodarbibas), // Если это массив
         userId,
       ]
     );

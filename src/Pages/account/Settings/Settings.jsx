@@ -4,16 +4,16 @@ import "./settings.scss";
 import API from "../../../utils/api";
 
 export default function Settings() {
-    const [profileData, setProfileData] = useState({
-        vards: "",
-        uzvards: "",
-        dzimsanasDatums: "",
-        macibuDarbaVieta: "",
-        talrunis: "",
-        dzimums: "",
-        svars: "",
-        nodarbibas: [], // Убедитесь, что это поле существует
-      });
+  const [profileData, setProfileData] = useState({
+    first_name: "",
+    last_name: "",
+    birth_date: "",
+    macibu_darba_vieta: "",
+    phone: "",
+    gender: "",
+    weight: "",
+    nodarbibas: [], // Убедитесь, что это поле существует
+  });
       
   const [isModalOpen, setIsModalOpen] = useState(false); // Состояние модального окна
   const [error, setError] = useState("");
@@ -25,29 +25,26 @@ export default function Settings() {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const token = localStorage.getItem("token");
-        const response = await API.get("http://localhost:3001/api/users/profile", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-  
-        console.log("Полученные данные профиля:", response.data);
-  
-        // Убедитесь, что nodarbibas - это массив
-        setProfileData({ ...response.data, nodarbibas: response.data.nodarbibas || [] });
+        const response = await API.get('/users/profile');
+        const data = response.data;
+    
+        // Убедитесь, что nodarbibas всегда массив
+        data.nodarbibas = Array.isArray(data.nodarbibas) ? data.nodarbibas : [];
+        setProfileData(data);
       } catch (err) {
-        console.error("Ошибка при загрузке профиля:", err);
+        console.error('Ошибка при загрузке профиля:', err);
       }
     };
-  
     fetchProfile();
   }, []);
+
 
   // Обновление состояния при изменении полей формы
   const handleChange = (e) => {
     const { name, value } = e.target;
     setProfileData({ ...profileData, [name]: value });
   };
-
+  
   // Обработка изменения чекбоксов
   const handleCheckboxChange = (e) => {
     const { value, checked } = e.target;
@@ -56,38 +53,16 @@ export default function Settings() {
       : profileData.nodarbibas.filter((item) => item !== value);
     setProfileData({ ...profileData, nodarbibas: updatedNodarbibas });
   };
+  
 
   // Сохранение изменений
   const handleSaveChanges = async () => {
     try {
-      const token = localStorage.getItem("token");
-  
-      // Форматируем данные для сервера
-      if (profileData.birth_date) {
-        profileData.birth_date = new Date(profileData.birth_date).toISOString().split('T')[0];
-    }
-  
-    const serverData = {
-        first_name: profileData.vards,
-        last_name: profileData.uzvards,
-        birth_date: profileData.dzimsanasDatums,
-        macibu_darba_vieta: profileData.macibuDarbaVieta,
-        phone: profileData.talrunis,
-        gender: profileData.dzimums,
-        weight: profileData.svars,
-        nodarbibas: profileData.nodarbibas,
-      };
-  
-      console.log("Отправка данных на сервер:", serverData);
-  
-      await API.put("http://localhost:3001/api/users/profile", serverData, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-  
-      alert("Profile updated successfully!");
+      await API.put('/users/profile', profileData);
+      alert('Profile updated successfully!');
     } catch (err) {
-      console.error("Ошибка при сохранении данных:", err);
-      alert("Не удалось сохранить изменения.");
+      console.error('Ошибка при сохранении данных:', err);
+      alert('Не удалось сохранить изменения.');
     }
   };
   
@@ -101,8 +76,8 @@ export default function Settings() {
         <label>Vards</label>
         <input
           type="text"
-          name="vards"
-          value={profileData.vards}
+          name="first_name"
+          value={profileData.first_name}
           onChange={handleChange}
         />
       </div>
@@ -110,8 +85,8 @@ export default function Settings() {
         <label>Uzvards</label>
         <input
           type="text"
-          name="uzvards"
-          value={profileData.uzvards}
+          name="last_name"
+          value={profileData.last_name}
           onChange={handleChange}
         />
       </div>
@@ -119,8 +94,8 @@ export default function Settings() {
         <label>Dzimšanas datums</label>
         <input
           type="date"
-          name="dzimsanasDatums"
-          value={profileData.dzimsanasDatums}
+          name="birth_date"
+          value={profileData.birth_date}
           onChange={handleChange}
         />
       </div>
@@ -128,8 +103,8 @@ export default function Settings() {
         <label>Mācību/darba vieta</label>
         <input
           type="text"
-          name="macibuDarbaVieta"
-          value={profileData.macibuDarbaVieta}
+          name="macibu_darba_vieta"
+          value={profileData.macibu_darba_vieta}
           onChange={handleChange}
         />
       </div>
@@ -155,8 +130,8 @@ export default function Settings() {
         <label>Svars</label>
         <input
           type="text"
-          name="svars"
-          value={profileData.svars}
+          name="weight"
+          value={profileData.weight}
           onChange={handleChange}
         />
       </div>
