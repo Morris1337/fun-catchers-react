@@ -1,7 +1,7 @@
 const express = require('express');
 const { body, validationResult } = require('express-validator');
 const { registerUser, loginUser, refreshToken } = require('../controllers/authController');
-const { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile } = require('../controllers/userController');
+const { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getWeightHistory, recordWeight } = require('../controllers/userController');
 
 
 const router = express.Router();
@@ -55,6 +55,11 @@ router.get('/:id', getUserById);
 router.post('/', handleCreateUser);
 
 router.post('/refresh-token', refreshToken);
+
+router.get('/:id/weight-history', getWeightHistory);
+
+router.post('/record-weight', recordWeight);
+
 
 
 module.exports = router;

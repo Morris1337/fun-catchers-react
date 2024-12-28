@@ -154,7 +154,33 @@ const getUserData = async (req, res) => {
   }
 };
 
+const getWeightHistory = async (req, res) => {
+  const { id } = req.params;
+  try {
+      const history = await pool.query(
+          'SELECT weight, recorded_at FROM weight_history WHERE user_id = $1 ORDER BY recorded_at ASC',
+          [id]
+      );
+      res.json(history.rows);
+  } catch (err) {
+      console.error('Ошибка при получении истории веса:', err);
+      res.status(500).json({ message: 'Ошибка сервера' });
+  }
+};
+
+const recordWeight = async (req, res) => {
+  const { userId, weight } = req.body;
+  try {
+      await pool.query(
+          'INSERT INTO weight_history (user_id, weight) VALUES ($1, $2)',
+          [userId, weight]
+      );
+      res.json({ message: 'Вес успешно обновлен' });
+  } catch (err) {
+      console.error('Ошибка при записи веса:', err);
+      res.status(500).json({ message: 'Ошибка сервера' });
+  }
+};
 
 
-
-module.exports = { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getUserData };
+module.exports = { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getUserData, getWeightHistory, recordWeight };

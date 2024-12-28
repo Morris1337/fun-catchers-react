@@ -68,7 +68,17 @@ export default function Settings() {
     }
   };
   
-  
+  const updateWeight = async () => {
+      try {
+          await API.post('/users/record-weight', {
+              userId: profileData.id,
+              weight: profileData.weight,
+          });
+          alert('Вес успешно обновлен');
+      } catch (err) {
+          console.error('Ошибка при обновлении веса:', err);
+      }
+  };
 
   return (
     <div className="settings-container">
@@ -133,13 +143,21 @@ export default function Settings() {
         </select>
       </div>
       <div>
-        <label>Svars</label>
+        {/* <label>Svars</label>
         <input
           type="text"
           name="weight"
           value={profileData.weight}
           onChange={handleChange}
+        /> */}
+        <label>Сохранить новый вес:</label>
+        <input
+            type="text"
+            name="weight"
+            value={profileData.weight}
+            onChange={handleChange}
         />
+        <button onClick={updateWeight}>Обновить вес</button>
       </div>
       <div>
         <label>Nodarbibas</label>

@@ -1,4 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import {Chart as ChartJS, LineElement, CategoryScale, LinearScale, PointElement, Title, Tooltip, Legend, } from "chart.js";
+
+import React,{ useEffect, useState } from 'react';
+import Modal from 'react-modal'
+import { Line } from "react-chartjs-2"; // Для графика
 import {Outlet, useParams, useNavigate } from 'react-router-dom';
 import moment from 'moment';
 import axios from 'axios';
@@ -8,9 +12,12 @@ import UserPostProfile from '../Publikacija/UserPost/UserPostProfile';
 import Publikacija from '../Publikacija/Publikacija';
 
 export default function Profile() {
+  ChartJS.register(LineElement, CategoryScale, LinearScale, PointElement, Title, Tooltip, Legend);
   const { id } = useParams(); // Получаем ID из URL
   const navigate = useNavigate();
   const [profileData, setProfileData] = useState(null);
+  const [weightHistory, setWeightHistory] = useState([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const userId = id || localStorage.getItem('userId'); // Получаем ID из URL или localStorage
 
@@ -61,6 +68,23 @@ export default function Profile() {
   }
   console.log('Profile Data:', profileData);
 
+  const fetchWeightHistory = async () => {
+      try {
+          const response = await API.get(`/users/${profileData.id}/weight-history`);
+          setWeightHistory(response.data);
+      } catch (error) {
+          console.error('Ошибка при загрузке истории веса:', error);
+      }
+  };
+
+  const openModal = () => {
+      fetchWeightHistory();
+      setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+      setIsModalOpen(false);
+  };
 
   return (
     <div className="profile-container">
@@ -89,6 +113,26 @@ export default function Profile() {
           
             <p>Dzimums:{profileData.gender}</p>
             <p>Weight: {profileData.weight}</p>
+            <div>
+                <button onClick={openModal}>Статистика</button>
+                <Modal isOpen={isModalOpen} onRequestClose={closeModal}>
+                    <h2>История веса</h2>
+                    <Line
+                        data={{
+                            labels: weightHistory.map(item => new Date(item.recorded_at).toLocaleDateString()),
+                            datasets: [
+                                {
+                                    label: "Вес",
+                                    data: weightHistory.map(item => item.weight),
+                                    borderColor: "blue",
+                                    fill: false,
+                                },
+                            ],
+                        }}
+                    />
+                    <button onClick={closeModal}>Закрыть</button>
+                </Modal>
+            </div>
             <p>Noarbibas: {profileData.nodarbibas}</p>
             <p>ID: {id}</p>
             <p></p>
