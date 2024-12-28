@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import {Outlet, useParams, useNavigate } from 'react-router-dom';
 import moment from 'moment';
 import axios from 'axios';
 import './profile.scss';
 import API from '../../../utils/api';
+import UserPostProfile from '../Publikacija/UserPost/UserPostProfile';
+import Publikacija from '../Publikacija/Publikacija';
 
 export default function Profile() {
   const { id } = useParams(); // Получаем ID из URL
@@ -132,6 +134,11 @@ export default function Profile() {
             </div>
           </div>
         </div>
+        <div>
+      {/* <Outlet/> */}
+      <Publikacija/>
+      <UserPostProfile userId={profileData.id}></UserPostProfile>
+    </div>
       </div>
     </div>
 

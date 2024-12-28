@@ -1,7 +1,12 @@
 const express = require('express');
 const cors = require('cors');
+const userRoutes = require('./routes/users');
+const postRoutes = require('./routes/posts'); // Импорт маршрута для постов
+const authenticateToken = require('./middleware/authenticateToken');
 
 const app = express();
+
+app.use('/uploads', express.static('uploads'));
 
 // Разрешаем CORS для фронтенда
 app.use(cors({ origin: 'http://localhost:3000' })); // URL фронтенда
@@ -15,8 +20,9 @@ app.get('/', (req, res) => {
 });
 
 // Подключение маршрутов (ниже мы создадим файлы в директории routes)
-const userRoutes = require('./routes/users');
+// const userRoutes = require('./routes/users');
 app.use('/api/users', userRoutes);
+app.use('/api/posts', postRoutes); // Подключение маршрута для постов
 
 // Определяем порт для сервера
 const PORT = process.env.PORT || 3001;
@@ -52,3 +58,16 @@ app.get('/api/users/:id', async (req, res) => {
     res.status(500).send('Server Error');
   }
 });
+
+app.get('/api/test-token', authenticateToken, (req, res) => {
+  res.status(200).json({ message: 'Token is valid' });
+});
+
+const authRoutes = require('./routes/users');
+app.use('/api/users', authRoutes);
+
+app.use((req, res, next) => {
+  console.log(`Request: ${req.method} ${req.url}`);
+  next();
+});
+

@@ -39,18 +39,27 @@ export default function Account() {
   const settings = () => {
     const userId = localStorage.getItem('userId'); // Получаем ID пользователя из localStorage
     if (userId) {
-      navigate(`/settings`); // Переход на профиль
+      navigate(`/account/settings`); // Переход на профиль
     } else {
       navigate('/login'); // Если ID нет, перенаправляем на логин
     }
   };
 
+  const publikacija = () => {
+    const userId = localStorage.getItem('userId'); // Получаем ID пользователя из localStorage
+    if (userId) {
+      navigate(`/account/publikacija`); // Переход на профиль
+    } else {
+      navigate('/login'); // Если ID нет, перенаправляем на логин
+    }
+  };
 
   return (
     <div className='container-account'>
         <div className='block-profile-menu'>
             <ul>
                 <li onClick={handleProfile}>Profile</li>
+                {/* <li onClick={publikacija}>Publikacija</li> */}
                 <li>Manie activitates</li>
                 <li onClick={settings}>Iestatījumi</li>
                 <li onClick={handleAllUsers}>Klubu biedri</li>

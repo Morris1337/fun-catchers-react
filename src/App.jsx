@@ -12,6 +12,8 @@ import Register from './Pages/account/Register/Register';
 import { AuthProvider } from './Context/AuthContext';
 import Profile from './Pages/account/profile/Profile';
 import Settings from './Pages/account/Settings/Settings';
+import Publikacija from './Pages/account/Publikacija/Publikacija';
+import UserPostProfile from './Pages/account/Publikacija/UserPost/UserPostProfile';
 function App() {
   return (
     <>
@@ -30,9 +32,12 @@ function App() {
           <Route path='/login' element={<Login />} />
           <Route path='/register' element={<Register/>} />
           <Route path="/account" element={<Account />}>
-            <Route path="profile/:id" element={<Profile />} />
+            <Route path="profile/:id" element={<Profile />}>
+              <Route path='userPostProfile' element={<UserPostProfile/>}/>
+            </Route>
+            <Route path='settings' element={<Settings/>}/>
+            <Route path='publikacija' element={<Publikacija/>}/>
           </Route>
-          <Route path='/settings' element={<Settings/>}/>
         </Routes>
         <Footer />
         </AuthProvider>
