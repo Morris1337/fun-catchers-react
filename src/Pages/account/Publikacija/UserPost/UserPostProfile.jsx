@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
+import API from '../../../../utils/api';
 
 export default function UserPostProfile({ userId }) {
     const [posts, setPosts] = useState([]);
@@ -8,7 +9,7 @@ export default function UserPostProfile({ userId }) {
         const fetchPosts = async () => {
             try {
                 const token = localStorage.getItem('accessToken');
-                const response = await axios.get(`http://localhost:3001/api/posts?userId=${userId}`, {
+                const response = await API.get(`http://localhost:3001/api/posts?userId=${userId}`, {
                     headers: {
                         Authorization: `Bearer ${token}`,
                     },
@@ -23,6 +24,25 @@ export default function UserPostProfile({ userId }) {
     
         fetchPosts();
     }, [userId]);
+
+    const handleDelete = async (postId) => {
+        if (!window.confirm("Вы уверены, что хотите удалить эту новость?")) return;
+    
+        try {
+            const token = localStorage.getItem('accessToken');
+            await API.delete(`http://localhost:3001/api/posts/${postId}`, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+    
+            // Удаляем новость из состояния после успешного удаления
+            setPosts(posts.filter((post) => post.id !== postId));
+        } catch (err) {
+            console.error('Ошибка при удалении новости:', err);
+        }
+    };
+    
 
     return (
         <div>
@@ -42,6 +62,7 @@ export default function UserPostProfile({ userId }) {
                         )}
                     </div>
                     <p>{post.content}</p>
+                    <button onClick={() => handleDelete(post.id)}>Удалить</button>
                 </div>
             ))}
         </div>

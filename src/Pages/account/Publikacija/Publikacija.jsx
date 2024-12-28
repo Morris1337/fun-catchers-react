@@ -26,6 +26,8 @@ export default function Publikacija() {
             });
 
             console.log('Post created:', response.data);
+            // Перезагрузка страницы после успешной отправки
+        window.location.reload();
         } catch (err) {
             console.error('Error creating post:', err);
         }

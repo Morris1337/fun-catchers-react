@@ -128,5 +128,30 @@ router.get('/file/:id', async (req, res) => {
     }
 });
 
+router.delete('/:id', authenticateToken, async (req, res) => {
+    const { id } = req.params; // ID новости
+    const userId = req.user.id; // ID текущего пользователя из токена
+
+    try {
+        // Проверяем, существует ли новость и принадлежит ли она пользователю
+        const post = await pool.query(
+            `SELECT * FROM userPostProfile WHERE id = $1 AND user_id = $2`,
+            [id, userId]
+        );
+
+        if (post.rows.length === 0) {
+            return res.status(404).json({ message: 'Новость не найдена или у вас нет прав на её удаление' });
+        }
+
+        // Удаляем новость
+        await pool.query(`DELETE FROM userPostProfile WHERE id = $1`, [id]);
+
+        res.status(200).json({ message: 'Новость успешно удалена' });
+    } catch (error) {
+        console.error('Ошибка при удалении новости:', error.message);
+        res.status(500).json({ error: 'Ошибка сервера при удалении новости' });
+    }
+});
+
 
 module.exports = router;
