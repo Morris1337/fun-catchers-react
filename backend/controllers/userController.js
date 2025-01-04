@@ -98,6 +98,7 @@ const updateProfile = async (req, res) => {
   gender,
   weight,
   nodarbibas,
+  body_measurements, // Добавляем поле
 } = req.body;
 // console.log('Полученные данные:', req.body);
 
@@ -105,8 +106,8 @@ const updatedUser = await pool.query(
   `UPDATE users 
    SET first_name = $1, last_name = $2, birth_date = $3,
        macibu_darba_vieta = $4, phone = $5, gender = $6,
-       weight = $7, nodarbibas = $8
-   WHERE id = $9 RETURNING *`,
+       weight = $7, nodarbibas = $8, body_measurements = $9
+   WHERE id = $10 RETURNING *`,
   [
     first_name,
     last_name,
@@ -116,6 +117,7 @@ const updatedUser = await pool.query(
     gender,
     weight,
     JSON.stringify(nodarbibas), // Если это массив
+    JSON.stringify(body_measurements), // Преобразуем в JSON
     userId,
   ]
 );
@@ -182,5 +184,102 @@ const recordWeight = async (req, res) => {
   }
 };
 
+// Получение истории замеров
+const getBodyMeasurements = async (req, res) => {
+  const { id } = req.params;
+  try {
+      const result = await pool.query(
+          'SELECT body_measurements FROM users WHERE id = $1',
+          [id]
+      );
+      if (result.rows.length === 0) {
+          return res.status(404).json({ message: 'User not found' });
+      }
+      res.json(result.rows[0].body_measurements);
+  } catch (err) {
+      console.error('Ошибка при получении замеров:', err);
+      res.status(500).json({ message: 'Ошибка сервера' });
+  }
+};
 
-module.exports = { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getUserData, getWeightHistory, recordWeight };
+// Обновление замеров тела
+const updateBodyMeasurements = async (req, res) => {
+  const { userId, measurements } = req.body;
+
+  if (!Array.isArray(measurements)) {
+      return res.status(400).json({ message: 'Invalid measurements format' });
+  }
+
+  try {
+      const result = await pool.query(
+          'UPDATE users SET body_measurements = $1 WHERE id = $2 RETURNING body_measurements',
+          [JSON.stringify(measurements), userId]
+      );
+
+      if (result.rows.length === 0) {
+          return res.status(404).json({ message: 'User not found' });
+      }
+
+      res.json({
+          message: 'Замеры успешно обновлены',
+          bodyMeasurements: result.rows[0].body_measurements,
+      });
+  } catch (err) {
+      console.error('Ошибка при обновлении замеров:', err);
+      res.status(500).json({ message: 'Ошибка сервера' });
+  }
+};
+
+const getBodyMeasurementsHistory = async (req, res) => {
+  const { id } = req.params; // Извлекаем `id` вместо `userId`
+
+  if (!id) {
+    return res.status(400).json({ message: "User ID is required" });
+  }
+
+  try {
+    const result = await pool.query(
+      'SELECT measurements FROM body_measurements_history WHERE user_id = $1 ORDER BY id ASC',
+      [id]
+    );
+
+    res.json(result.rows.map(row => row.measurements));
+  } catch (err) {
+    console.error("Ошибка при получении истории замеров:", err);
+    res.status(500).json({ message: "Ошибка при получении истории замеров" });
+  }
+};
+
+
+
+
+
+
+
+const recordBodyMeasurements = async (req, res) => {
+  const { userId, measurements } = req.body;
+
+  if (!userId || !measurements) {
+      return res.status(400).json({ message: "User ID and measurements are required" });
+  }
+
+  try {
+      const queryText = `
+          INSERT INTO body_measurements_history (user_id, measurements)
+          VALUES ($1, $2)
+      `;
+      await pool.query(queryText, [userId, JSON.stringify(measurements)]);
+      res.status(201).json({ message: "Measurements saved successfully" });
+  } catch (error) {
+      console.error("Error saving measurements:", error);
+      res.status(500).json({ message: "Error saving measurements" });
+  }
+};
+
+
+
+
+
+
+module.exports = { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getUserData, getWeightHistory, recordWeight,
+  getBodyMeasurements, updateBodyMeasurements, getBodyMeasurementsHistory, recordBodyMeasurements};

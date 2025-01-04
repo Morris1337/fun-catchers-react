@@ -1,4 +1,5 @@
-import {Chart as ChartJS, LineElement, CategoryScale, LinearScale, PointElement, Title, Tooltip, Legend, } from "chart.js";
+import {Chart as ChartJS, LineElement, CategoryScale, LinearScale, PointElement, Title, Tooltip, Legend, TimeScale } from "chart.js";
+import 'chartjs-adapter-date-fns';
 
 import React,{ useEffect, useState } from 'react';
 import Modal from 'react-modal'
@@ -12,12 +13,15 @@ import UserPostProfile from '../Publikacija/UserPost/UserPostProfile';
 import Publikacija from '../Publikacija/Publikacija';
 
 export default function Profile() {
-  ChartJS.register(LineElement, CategoryScale, LinearScale, PointElement, Title, Tooltip, Legend);
+  ChartJS.register(LineElement, CategoryScale, LinearScale, PointElement, Title, Tooltip, Legend, TimeScale);
   const { id } = useParams(); // Получаем ID из URL
   const navigate = useNavigate();
   const [profileData, setProfileData] = useState(null);
   const [weightHistory, setWeightHistory] = useState([]);
+  const [measurements, setMeasurements] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [bodyMeasurementsHistory, setBodyMeasurementsHistory] = useState([]);
+
 
   const userId = id || localStorage.getItem('userId'); // Получаем ID из URL или localStorage
 
@@ -63,6 +67,27 @@ export default function Profile() {
     fetchProfile();
   }, [id, navigate]);
 
+  const fetchBodyMeasurementsHistory = async () => {
+    try {
+      console.log("Запрос истории замеров для пользователя:", profileData.id);
+      const response = await API.get(`/users/${profileData.id}/body-measurements-history`);
+      console.log("Ответ от API (история замеров):", response.data);
+      setBodyMeasurementsHistory(response.data);
+    } catch (error) {
+      console.error("Ошибка при загрузке истории замеров:", error);
+    }
+  };
+  
+  
+  
+  
+  useEffect(() => {
+    if (profileData?.id) {
+      fetchBodyMeasurementsHistory();
+    }
+  }, [profileData?.id]);
+  
+
   if (!profileData) {
     return <div>Загрузка...</div>;
   }
@@ -77,14 +102,84 @@ export default function Profile() {
       }
   };
 
+const fetchMeasurements = async () => {
+    try {
+        const response = await API.get(`/users/${profileData.id}/body-measurements`);
+        setMeasurements(response.data);
+    } catch (error) {
+        console.error('Ошибка при загрузке замеров:', error);
+    }
+};
+
+const saveMeasurements = async (newMeasurements) => {
+    try {
+        const response = await API.post('/users/update-body-measurements', {
+            userId: profileData.id,
+            measurements: newMeasurements,
+        });
+        setMeasurements(response.data.bodyMeasurements);
+    } catch (error) {
+        console.error('Ошибка при сохранении замеров:', error);
+    }
+};
+
+const getRandomColor = () => {
+    const letters = '0123456789ABCDEF';
+    let color = '#';
+    for (let i = 0; i < 6; i++) {
+        color += letters[Math.floor(Math.random() * 16)];
+    }
+    return color;
+};
+
+const formattedData = bodyMeasurementsHistory.flatMap(measurementSet =>
+  measurementSet.map(measurement => ({
+    date: new Date(measurement.date).toLocaleDateString(),
+    type: measurement.type,
+    value: measurement.value
+  }))
+);
+
+const datasets = bodyMeasurementsHistory.flat().reduce((acc, curr) => {
+  const { type, date, value } = curr;
+
+  if (!acc[type]) {
+    acc[type] = {
+      label: type,
+      data: [],
+      borderColor: getRandomColor(),
+      fill: false,
+    };
+  }
+
+  acc[type].data.push({ x: new Date(date), y: parseFloat(value) });
+  return acc;
+}, {});
+
+// Преобразуем объект в массив для использования в диаграмме
+const chartDatasets = Object.values(datasets);
+
+
+
+const fetchMeasurementsHistory = async () => {
+  try {
+      const response = await API.get(`/users/${profileData.id}/body-measurements-history`);
+      setMeasurements(response.data);
+  } catch (error) {
+      console.error('Ошибка при загрузке истории замеров:', error);
+  }
+};
+
   const openModal = () => {
       fetchWeightHistory();
+      fetchMeasurements();
       setIsModalOpen(true);
   };
 
   const closeModal = () => {
       setIsModalOpen(false);
   };
+  console.log("Данные для диаграммы:", bodyMeasurementsHistory);
 
   return (
     <div className="profile-container">
@@ -130,6 +225,36 @@ export default function Profile() {
                             ],
                         }}
                     />
+                    <h2>Замеры тела</h2>
+                    <Line
+  data={{
+    datasets: chartDatasets,
+  }}
+  options={{
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: {
+      x: {
+        type: 'time',
+        time: {
+          unit: 'day', // Отображение по дням
+        },
+        title: {
+          display: true,
+          text: 'Дата',
+        },
+      },
+      y: {
+        beginAtZero: true,
+        title: {
+          display: true,
+          text: 'Значение',
+        },
+      },
+    },
+  }}
+/>
+
                     <button onClick={closeModal}>Закрыть</button>
                 </Modal>
             </div>

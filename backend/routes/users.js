@@ -1,7 +1,8 @@
 const express = require('express');
 const { body, validationResult } = require('express-validator');
 const { registerUser, loginUser, refreshToken } = require('../controllers/authController');
-const { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getWeightHistory, recordWeight } = require('../controllers/userController');
+const { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getWeightHistory, recordWeight,
+  getBodyMeasurements, updateBodyMeasurements, getBodyMeasurementsHistory, recordBodyMeasurements} = require('../controllers/userController');
 
 
 const router = express.Router();
@@ -59,6 +60,14 @@ router.post('/refresh-token', refreshToken);
 router.get('/:id/weight-history', getWeightHistory);
 
 router.post('/record-weight', recordWeight);
+
+router.get('/:id/body-measurements', getBodyMeasurements);
+
+router.post('/update-body-measurements', updateBodyMeasurements);
+
+router.get('/:id/body-measurements-history', getBodyMeasurementsHistory);
+
+router.post('/record-body-measurements', recordBodyMeasurements);
 
 
 

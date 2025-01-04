@@ -10,6 +10,7 @@ const Register = () => {
         password: '',
         birth_date: '',
         weight: '',
+        body_measurements: [], // Инициализируем как массив
         nodarbibas: [], // Добавлено поле nodarbibas
     });
 
@@ -41,6 +42,22 @@ const Register = () => {
             alert('Registration failed. Please try again.');
         }
     };
+
+    const handleMeasurementsChange = (e, type) => {
+        const updatedMeasurements = [...formData.body_measurements];
+        const index = updatedMeasurements.findIndex(m => m.type === type);
+    
+        if (index !== -1) {
+            updatedMeasurements[index].value = e.target.value;
+            updatedMeasurements[index].date = new Date().toISOString();
+        } else {
+            updatedMeasurements.push({ type, value: e.target.value, date: new Date().toISOString() });
+        }
+    
+        setFormData({ ...formData, body_measurements: updatedMeasurements });
+    };
+    
+    
 
     return (
         <div>
@@ -87,10 +104,6 @@ const Register = () => {
                     <input type="text" />
                 </div>
                 <div>
-                    <label htmlFor="">Svars</label>
-                    <input type="number" name="weight" placeholder="Weight" onChange={handleChange} required />
-                </div>
-                <div>
                     <label htmlFor="">nodarbibas</label>
                     <button onClick={() => setIsModalOpen(true)}>Izvēlēties</button>
                         {isModalOpen && (
@@ -112,6 +125,53 @@ const Register = () => {
                             </div>
                         </div>
                         )}
+                </div>
+                <div>
+                    <label htmlFor="">Svars</label>
+                    <input type="number" name="weight" placeholder="weight" onChange={handleChange} required />
+                </div>
+                <h4>Mērījumi</h4>
+                <div>
+                    <label htmlFor="">Kakls</label>
+                    <input type="number" name="Neck" placeholder="Neck" onChange={(e) => handleMeasurementsChange(e, "Neck")} required />
+                </div>
+                <div>
+                    <label htmlFor="">Bicepss</label>
+                    <input type="number" name="Biceps Left" placeholder="Biceps Left" onChange={(e) => handleMeasurementsChange(e, "Biceps Left")} required />
+                    <input type="number" name="Biceps Right" placeholder="Biceps Right" onChange={(e) => handleMeasurementsChange(e, "Biceps Right")} required />
+
+                </div>
+                <div>
+                    <label htmlFor="">Apakšdelms</label>
+                    <input type="number" name="Forearm Left" placeholder="Forearm Left" onChange={(e) => handleMeasurementsChange(e, "Forearm Left")} required />
+                    <input type="number" name="Forearm Right" placeholder="Forearm Right" onChange={(e) => handleMeasurementsChange(e, "Forearm Right")} required />
+
+                </div>
+                <div>
+                    <label htmlFor="">Krūšu apjoms</label>
+                    <input type="number" name="Bust volume" placeholder="Bust volume" onChange={(e) => handleMeasurementsChange(e, "Bust volume")} required />
+                </div>
+                <div>
+                    <label htmlFor="">Vidukļa izmērs</label>
+                    <input type="number" name="Waist size" placeholder="Waist size" onChange={(e) => handleMeasurementsChange(e, "Waist size")} required />
+                </div>
+                <div>
+                    <label htmlFor="">Vēdera apjoms</label>
+                    <input type="number" name="Abdominal volume" placeholder="Abdominal volume" onChange={(e) => handleMeasurementsChange(e, "Abdominal volume")} required />
+                </div>
+                <div>
+                    <label htmlFor="">Gurnu apjoms</label>
+                    <input type="number" name="Hips" placeholder="Hips" onChange={(e) => handleMeasurementsChange(e, "Hips")} required />
+                </div>
+                <div>
+                    <label htmlFor="">Augšstilba apjoms</label>
+                    <input type="number" name="Hip volume Left" placeholder="Hip volume Left" onChange={(e) => handleMeasurementsChange(e, "Hip volume Left")} required />
+                    <input type="number" name="Hip volume Right" placeholder="Hip volume Right" onChange={(e) => handleMeasurementsChange(e, "Hip volume Right")} required />
+                </div>
+                <div>
+                    <label htmlFor="">Teļu tilpums</label>
+                    <input type="number" name="Caviar volume Left" placeholder="Caviar volume Left" onChange={(e) => handleMeasurementsChange(e, "Caviar volume Left")} required />
+                    <input type="number" name="Caviar volume Right" placeholder="Caviar volume Right" onChange={(e) => handleMeasurementsChange(e, "Caviar volume Right")} required />
                 </div>
                 <button type="submit">Register</button>
             </form>
