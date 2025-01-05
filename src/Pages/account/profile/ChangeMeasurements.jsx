@@ -1,0 +1,271 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import "./profile.scss"
+import API from '../../../utils/api';
+
+export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsHistory }) {
+    const [profileData, setProfileData] = useState({
+        first_name: "",
+        last_name: "",
+        birth_date: "",
+        macibu_darba_vieta: "",
+        phone: "",
+        gender: "",
+        weight: "",
+        body_measurements: [], // Значение по умолчанию как пустой массив
+      });
+    
+      useEffect(() => {
+        const fetchProfile = async () => {
+          try {
+            const response = await API.get("/users/profile");
+            setProfileData((prev) => ({
+              ...prev,
+              ...response.data,
+              body_measurements: response.data.body_measurements || [], // Гарантируем, что массив существует
+            }));
+          } catch (error) {
+            console.error("Ошибка при загрузке профиля:", error);
+          }
+        };
+        fetchProfile();
+      }, []);
+    
+      const handleChange = (e) => {
+        const { name, value } = e.target;
+        setProfileData((prev) => ({ ...prev, [name]: value }));
+      };
+    
+      const handleMeasurementsChange = (e, type) => {
+        const { value } = e.target;
+        const updatedMeasurements = [...profileData.body_measurements];
+        const index = updatedMeasurements.findIndex((m) => m.type === type);
+    
+        if (index !== -1) {
+          updatedMeasurements[index].value = value;
+          updatedMeasurements[index].date = new Date().toISOString();
+        } else {
+          updatedMeasurements.push({ type, value, date: new Date().toISOString() });
+        }
+    
+        setProfileData((prev) => ({
+          ...prev,
+          body_measurements: updatedMeasurements,
+        }));
+      };
+
+      const saveWeight = async () => {
+        try {
+            await API.put("/users/profile", profileData);
+      
+            if (profileData.weight) {
+              await API.post("/users/record-weight", {
+                userId: profileData.id,
+                weight: profileData.weight,
+              });
+            }
+
+            alert("Вес успешно сохранен!");
+        } catch (error) {
+            console.error("Ошибка при сохранении веса:", error);
+            alert("Не удалось сохранить вес.");
+        }
+    };
+
+    const saveMeasurements = async () => {
+        try {
+            if (profileData.body_measurements.length > 0) {
+                await API.post("/users/record-body-measurements", {
+                  userId: profileData.id,
+                  measurements: profileData.body_measurements,
+                });
+              }
+              // Обновление истории замеров в Profile.jsx
+                if (updateBodyMeasurementsHistory) {
+                    await updateBodyMeasurementsHistory();
+                }
+
+            alert("Замеры успешно сохранены!");
+        } catch (error) {
+            console.error("Ошибка при сохранении замеров:", error);
+            alert("Не удалось сохранить замеры.");
+        }
+    };
+    
+      const saveChanges = async () => {
+        try {
+          await API.put("/users/profile", profileData);
+    
+          if (profileData.weight) {
+            await API.post("/users/record-weight", {
+              userId: profileData.id,
+              weight: profileData.weight,
+            });
+          }
+    
+          if (profileData.body_measurements.length > 0) {
+            await API.post("/users/record-body-measurements", {
+              userId: profileData.id,
+              measurements: profileData.body_measurements,
+            });
+          }
+          // Обновление истории замеров в Profile.jsx
+            if (updateBodyMeasurementsHistory) {
+                await updateBodyMeasurementsHistory();
+            }
+    
+          alert("Изменения успешно сохранены!");
+          closeModal();
+        } catch (error) {
+          console.error("Ошибка при сохранении данных:", error);
+          alert("Не удалось сохранить изменения.");
+        }
+      };
+    
+      if (!profileData) {
+        return <div>Загрузка...</div>;
+      }
+  
+    return (
+      <div className="modal-overlay" onClick={closeModal}>
+        <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+          <label>Введите новый вес:</label>
+          <input
+            type="text"
+            name="weight"
+            value={profileData.weight}
+            onChange={handleChange}
+          />
+          <button onClick={saveWeight}>Обновить вес</button>
+      {/* </div> */}
+      <h4>Mērījumi</h4>
+      <div>
+                    <label htmlFor="">Kakls</label>
+                    <input 
+                    type="number" 
+                    name="Neck" 
+                    placeholder="Neck" 
+                    value={
+                      profileData.body_measurements.find(m => m.type === 'Neck')?.value || ''
+                    }
+                    onChange={(e) => handleMeasurementsChange(e, "Neck")} required />
+                </div>
+                <div>
+                    <label htmlFor="">Bicepss</label>
+                    <input 
+                    type="number" 
+                    name="Biceps Left" 
+                    placeholder="Biceps Left"
+                    value={
+                      profileData.body_measurements.find(m => m.type === 'Biceps Left')?.value || ''
+                    } 
+                    onChange={(e) => handleMeasurementsChange(e, "Biceps Left")} required />
+                    <input 
+                    type="number" 
+                    name="Biceps Right"
+                    placeholder="Biceps Right" 
+                    value={
+                      profileData.body_measurements.find(m => m.type === 'Biceps Right')?.value || ''
+                    } 
+                    onChange={(e) => handleMeasurementsChange(e, "Biceps Right")} required />
+
+                </div>
+                <div>
+                    <label htmlFor="">Apakšdelms</label>
+                    <input 
+                    type="number" 
+                    name="Forearm Left" 
+                    placeholder="Forearm Left" 
+                    value={
+                      profileData.body_measurements.find(m => m.type === 'Forearm Left')?.value || ''
+                    } 
+                    onChange={(e) => handleMeasurementsChange(e, "Forearm Left")} required />
+                    <input 
+                    type="number" 
+                    name="Forearm Right"
+                    placeholder="Forearm Right" 
+                    value={
+                      profileData.body_measurements.find(m => m.type === 'Forearm Right')?.value || ''
+                    } 
+                    onChange={(e) => handleMeasurementsChange(e, "Forearm Right")} required />
+
+                </div>
+                <div>
+                    <label htmlFor="">Krūšu apjoms</label>
+                    <input 
+                    type="number" 
+                    name="Bust volume" 
+                    placeholder="Bust volume" 
+                    value={
+                      profileData.body_measurements.find(m => m.type === 'Bust volume')?.value || ''
+                    } 
+                    onChange={(e) => handleMeasurementsChange(e, "Bust volume")} required />
+                </div>
+                <div>
+                    <label htmlFor="">Vidukļa izmērs</label>
+                    <input 
+                    type="number" 
+                    name="Waist size" 
+                    placeholder="Waist size" 
+                    value={
+                      profileData.body_measurements.find(m => m.type === 'Waist size')?.value || ''
+                    } 
+                    onChange={(e) => handleMeasurementsChange(e, "Waist size")} required />
+                </div>
+                <div>
+                    <label htmlFor="">Vēdera apjoms</label>
+                    <input 
+                    type="number" 
+                    name="Abdominal volume" 
+                    placeholder="Abdominal volume" 
+                    value={
+                      profileData.body_measurements.find(m => m.type === 'Abdominal volume')?.value || ''
+                    } 
+                    onChange={(e) => handleMeasurementsChange(e, "Abdominal volume")} required />
+                </div>
+                <div>
+                    <label htmlFor="">Gurnu apjoms</label>
+                    <input 
+                    type="number" 
+                    name="Hips" 
+                    placeholder="Hips" 
+                    value={
+                      profileData.body_measurements.find(m => m.type === 'Hips')?.value || ''
+                    } 
+                    onChange={(e) => handleMeasurementsChange(e, "Hips")} required />
+                </div>
+                <div>
+                    <label htmlFor="">Augšstilba apjoms</label>
+                    <input 
+                    type="number" 
+                    name="Hip volume Left" 
+                    placeholder="Hip volume Left" 
+                    value={
+                      profileData.body_measurements.find(m => m.type === 'Hip volume Left')?.value || ''
+                    } 
+                    onChange={(e) => handleMeasurementsChange(e, "Hip volume Left")} required />
+                    <input 
+                    type="number" 
+                    name="Hip volume Right" 
+                    placeholder="Hip volume Right" 
+                    value={
+                      profileData.body_measurements.find(m => m.type === 'Hip volume Right')?.value || ''
+                    } 
+                    onChange={(e) => handleMeasurementsChange(e, "Hip volume Right")} required />
+                </div>
+                <div>
+                    <label htmlFor="">Teļu tilpums</label>
+                    <input 
+                    type="number" 
+                    name="Caviar volume Left" placeholder="Caviar volume Left" onChange={(e) => handleMeasurementsChange(e, "Caviar volume Left")} required />
+                    <input 
+                    type="number" 
+                    name="Caviar volume Right" placeholder="Caviar volume Right" onChange={(e) => handleMeasurementsChange(e, "Caviar volume Right")} required />
+                </div>
+            <button onClick={saveMeasurements}>Сохранить Засеры</button>
+            {/* Кнопка для сохранения всех данных */}
+            <button onClick={saveChanges}>Сохранить все</button>
+      </div>
+    </div>
+  );
+};

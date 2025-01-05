@@ -276,10 +276,27 @@ const recordBodyMeasurements = async (req, res) => {
   }
 };
 
+const updateWeight = async (req, res) => {
+  const { userId, weight } = req.body;
 
+  if (!userId || !weight) {
+    return res.status(400).json({ message: "User ID and weight are required" });
+  }
+
+  try {
+    await pool.query(
+      'UPDATE users SET weight = $1 WHERE id = $2',
+      [weight, userId]
+    );
+    res.status(200).json({ message: "Weight updated successfully" });
+  } catch (error) {
+    console.error("Ошибка при обновлении веса:", error);
+    res.status(500).json({ message: "Ошибка при обновлении веса" });
+  }
+};
 
 
 
 
 module.exports = { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getUserData, getWeightHistory, recordWeight,
-  getBodyMeasurements, updateBodyMeasurements, getBodyMeasurementsHistory, recordBodyMeasurements};
+  getBodyMeasurements, updateBodyMeasurements, getBodyMeasurementsHistory, recordBodyMeasurements, updateWeight};

@@ -69,6 +69,7 @@ router.get('/:id/body-measurements-history', getBodyMeasurementsHistory);
 
 router.post('/record-body-measurements', recordBodyMeasurements);
 
+// router.post('/update-weight', updateWeight);
 
 
 module.exports = router;

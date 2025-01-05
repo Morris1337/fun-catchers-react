@@ -1,6 +1,6 @@
 import {Chart as ChartJS, LineElement, CategoryScale, LinearScale, PointElement, Title, Tooltip, Legend, TimeScale } from "chart.js";
 import 'chartjs-adapter-date-fns';
-
+import ChangeMeasurements from "./ChangeMeasurements";
 import React,{ useEffect, useState } from 'react';
 import Modal from 'react-modal'
 import { Line } from "react-chartjs-2"; // Для графика
@@ -20,6 +20,7 @@ export default function Profile() {
   const [weightHistory, setWeightHistory] = useState([]);
   const [measurements, setMeasurements] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [openModalUpdate, setOpenModalOpen] = useState (false)
   const [bodyMeasurementsHistory, setBodyMeasurementsHistory] = useState([]);
 
 
@@ -53,17 +54,13 @@ export default function Profile() {
 
     const fetchProfile = async () => {
       try {
-        const response = await API.get(`http://localhost:3001/api/users/${userId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        console.log('Profile Data:', response.data); // Проверьте, возвращаются ли данные
-        setProfileData(response.data);
-      } catch (error) {
-        console.error('Ошибка при загрузке профиля:', error);
-        navigate('/login'); // Если ошибка, перенаправляем на логин
+        const response = await API.get(`/users/${profileData.id}`);
+        setProfileData(response.data); // Устанавливаем обновленные данные профиля
+      } catch (err) {
+        console.error('Ошибка при загрузке профиля:', err);
       }
     };
-
+  
     fetchProfile();
   }, [id, navigate]);
 
@@ -78,11 +75,26 @@ export default function Profile() {
     }
   };
   
-  
-  
-  
+// Fetch profile data after weight update
+const updateWeight = async () => {
+  try {
+    await API.post('/users/record-weight', {
+      userId: profileData.id,
+      weight: profileData.weight,
+    });
+
+    const updatedProfile = await API.get(`/users/${profileData.id}`);
+    setProfileData(updatedProfile.data);
+  } catch (error) {
+    console.error('Ошибка обновления веса:', error);
+  }
+};
+
+
+
   useEffect(() => {
     if (profileData?.id) {
+      fetchWeightHistory();
       fetchBodyMeasurementsHistory();
     }
   }, [profileData?.id]);
@@ -170,6 +182,79 @@ const fetchMeasurementsHistory = async () => {
   }
 };
 
+const saveWeight = async (profileData) => {
+  try {
+    if (!profileData.weight) {
+      alert('Вес не указан.');
+      return;
+    }
+
+    console.log('Сохранение веса:', profileData.weight);
+
+    await API.post('/users/record-weight', {
+      userId: profileData.id,
+      weight: profileData.weight,
+    });
+
+    console.log('Вес успешно обновлен');
+    alert('Вес успешно сохранен!');
+  } catch (err) {
+    console.error('Ошибка при сохранении веса:', err);
+    alert('Не удалось сохранить вес.');
+  }
+};
+
+// Fetch body measurements history after saving measurements
+const saveBodyMeasurements = async () => {
+  try {
+    if (!profileData.body_measurements || profileData.body_measurements.length === 0) {
+      alert('Нет данных для замеров.');
+      return;
+    }
+
+    console.log('Сохранение замеров тела:', profileData.body_measurements);
+
+    await API.post('/users/record-body-measurements', {
+      userId: profileData.id,
+      measurements: profileData.body_measurements,
+    });
+
+    // Re-fetch body measurements history for the chart
+    const updatedHistory = await API.get(`/users/${profileData.id}/body-measurements-history`);
+    setBodyMeasurementsHistory(updatedHistory.data);
+
+    alert('Замеры успешно сохранены!');
+  } catch (err) {
+    console.error('Ошибка при сохранении замеров:', err);
+    alert('Не удалось сохранить замеры.');
+  }
+};
+
+const saveChanges = async () => {
+  try {
+    // Сохранение замеров
+    if (profileData.body_measurements.length > 0) {
+      const response = await API.post("/users/record-body-measurements", {
+        userId: profileData.id,
+        measurements: profileData.body_measurements,
+      });
+
+      // Синхронизация с Profile.jsx
+      setProfileData((prev) => ({
+        ...prev,
+        body_measurements: response.data.measurements,
+      }));
+    }
+
+    alert("Изменения успешно сохранены!");
+    closeModal();
+  } catch (error) {
+    console.error("Ошибка при сохранении данных:", error);
+    alert("Не удалось сохранить изменения.");
+  }
+};
+
+
   const openModal = () => {
       fetchWeightHistory();
       fetchMeasurements();
@@ -179,10 +264,18 @@ const fetchMeasurementsHistory = async () => {
   const closeModal = () => {
       setIsModalOpen(false);
   };
+
+  const senModalUpdate = () => {
+    setOpenModalOpen(true);
+  }
+
+  const closeModalUpdate = () => {
+    setOpenModalOpen(false);
+  }
   console.log("Данные для диаграммы:", bodyMeasurementsHistory);
 
   return (
-    <div className="profile-container">
+    <div key={profileData.id} className="profile-container">
     {/* Верхняя панель */}
     <header className="header">
       <h1>USER PROFILE</h1>
@@ -209,51 +302,59 @@ const fetchMeasurementsHistory = async () => {
             <p>Dzimums:{profileData.gender}</p>
             <p>Weight: {profileData.weight}</p>
             <div>
+                <button onClick={senModalUpdate}>Atjaunināt</button>
+                <Modal isOpen={openModalUpdate}>
+                  <ChangeMeasurements 
+                    closeModal={closeModalUpdate} 
+                    updateBodyMeasurementsHistory={fetchBodyMeasurementsHistory}
+                  />
+                </Modal>
                 <button onClick={openModal}>Статистика</button>
                 <Modal isOpen={isModalOpen} onRequestClose={closeModal}>
                     <h2>История веса</h2>
                     <Line
-                        data={{
-                            labels: weightHistory.map(item => new Date(item.recorded_at).toLocaleDateString()),
-                            datasets: [
-                                {
-                                    label: "Вес",
-                                    data: weightHistory.map(item => item.weight),
-                                    borderColor: "blue",
-                                    fill: false,
-                                },
-                            ],
-                        }}
+                      data={{
+                        labels: weightHistory.map(item => new Date(item.recorded_at).toLocaleDateString()),
+                        datasets: [
+                          {
+                            label: "Вес",
+                            data: weightHistory.map(item => item.weight),
+                            borderColor: "blue",
+                            fill: false,
+                          },
+                        ],
+                      }}
                     />
+
                     <h2>Замеры тела</h2>
                     <Line
-  data={{
-    datasets: chartDatasets,
-  }}
-  options={{
-    responsive: true,
-    maintainAspectRatio: false,
-    scales: {
-      x: {
-        type: 'time',
-        time: {
-          unit: 'day', // Отображение по дням
-        },
-        title: {
-          display: true,
-          text: 'Дата',
-        },
-      },
-      y: {
-        beginAtZero: true,
-        title: {
-          display: true,
-          text: 'Значение',
-        },
-      },
-    },
-  }}
-/>
+                      data={{
+                        datasets: chartDatasets,
+                      }}
+                      options={{
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                          x: {
+                            type: 'time',
+                            time: {
+                              unit: 'day', // Отображение по дням
+                            },
+                            title: {
+                              display: true,
+                              text: 'Дата',
+                            },
+                          },
+                          y: {
+                            beginAtZero: true,
+                            title: {
+                              display: true,
+                              text: 'Значение',
+                            },
+                          },
+                        },
+                      }}
+                    />
 
                     <button onClick={closeModal}>Закрыть</button>
                 </Modal>
