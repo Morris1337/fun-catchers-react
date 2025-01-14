@@ -1,74 +1,56 @@
-import React, {useState, useEffect} from 'react'
+import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
-import Profile from './profile/Profile'
-import './account.scss'
+import './account.scss';
 
 export default function Account() {
-    const navigate = useNavigate(); // Хук для навигации
+    const navigate = useNavigate();
+    const [userRole, setUserRole] = useState('');
 
-    // Функция выхода из аккаунта
-    const handleLogout = () => {
-      // Удаляем токен и ID пользователя из localStorage
-      console.log('Вызов handleLogout');
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('userId');
+    useEffect(() => {
+      const role = localStorage.getItem('role');
+      setUserRole(role || 'user');
+  }, [localStorage.getItem('role')]);
   
-      // Перенаправляем пользователя на главную страницу
-      navigate('/');
+
+    const handleLogout = () => {
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('userId');
+        localStorage.removeItem('role');
+        navigate('/');
     };
 
-      // Функция для открытия профиля
-  const handleProfile = () => {
-    const userId = localStorage.getItem('userId'); // Получаем ID пользователя из localStorage
-    if (userId) {
-      navigate(`/account/profile/${userId}`); // Переход на профиль
-    } else {
-      navigate('/login'); // Если ID нет, перенаправляем на логин
-    }
-  };
+    console.log(localStorage.getItem('role'));
 
-  const handleAllUsers = () => {
-    const userId = localStorage.getItem('userId'); // Получаем ID пользователя из localStorage
-    if (userId) {
-      navigate(`/fighter`); // Переход на профиль
-    } else {
-      navigate('/login'); // Если ID нет, перенаправляем на логин
-    }
-  };
 
-  const settings = () => {
-    const userId = localStorage.getItem('userId'); // Получаем ID пользователя из localStorage
-    if (userId) {
-      navigate(`/account/settings`); // Переход на профиль
-    } else {
-      navigate('/login'); // Если ID нет, перенаправляем на логин
-    }
-  };
+    return (
+        <div className="container-account">
+            <div className="block-profile-menu">
+                <ul>
+                <li onClick={() => {
+                    const userId = localStorage.getItem('userId');
+                    if (userId) {
+                        navigate(`/account/profile/${userId}`); // Переход с userId
+                    } else {
+                        alert('User ID not found. Please log in again.');
+                        navigate('/login');
+                    }
+                }}>Profile</li>
+                    {['admin', 'coach', 'moderator'].includes(userRole) && (
+                        <li onClick={() => navigate(`/account/createActivity`)}>Create Activity</li>
+                    )}
+                    {userRole === 'admin' && (
+                        <li onClick={() => navigate(`/account/AdminPanel`)}>Admin Panel</li>
+                    )}
 
-  const publikacija = () => {
-    const userId = localStorage.getItem('userId'); // Получаем ID пользователя из localStorage
-    if (userId) {
-      navigate(`/account/publikacija`); // Переход на профиль
-    } else {
-      navigate('/login'); // Если ID нет, перенаправляем на логин
-    }
-  };
-
-  return (
-    <div className='container-account'>
-        <div className='block-profile-menu'>
-            <ul>
-                <li onClick={handleProfile}>Profile</li>
-                {/* <li onClick={publikacija}>Publikacija</li> */}
-                <li>Manie activitates</li>
-                <li onClick={settings}>Iestatījumi</li>
-                <li onClick={handleAllUsers}>Klubu biedri</li>
-                <li onClick={handleLogout} style={{ color: 'red'}}>Iziet</li>
-            </ul>
+                    <li onClick={() => navigate(`/account/Activities`)}>Activities</li>
+                    <li onClick={() => navigate(`/account/settings`)}>Settings</li>
+                    <li onClick={() => navigate(`/fighter`)}>Klubu biedri</li>
+                    <li onClick={handleLogout} style={{ color: 'red' }}>Logout</li>
+                </ul>
+            </div>
+            <div className="block-profile-content">
+                <Outlet />
+            </div>
         </div>
-        <div className='block-profile-content'>
-            <Outlet/>
-        </div>
-    </div>
-  )
+    );
 }

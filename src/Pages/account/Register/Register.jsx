@@ -63,6 +63,16 @@ const Register = () => {
         <div>
             <h2>Register</h2>
             <form className="settings-container" onSubmit={handleSubmit}> 
+                 <div>
+                    <label htmlFor="profile_picture">Загрузить аватарку</label>
+                    <input
+                        type="file"
+                        name="profile_picture"
+                        accept="image/*"
+                        onChange={(e) => setFormData({ ...formData, profile_picture: e.target.files[0] })}
+                    />
+                </div>
+
                 <div>
                     <label htmlFor="">Username</label>
                     <input type="text" name="username" placeholder="Username" onChange={handleChange} required />

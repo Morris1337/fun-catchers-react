@@ -43,6 +43,11 @@
   .left-panel {
     flex: 1;
     text-align: center;
+    .avatar-image{
+      display: grid;
+      justify-content: center;
+      justify-items: center;
+    }
   }
   
   .profile-img {

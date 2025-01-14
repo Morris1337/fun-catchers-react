@@ -12,9 +12,14 @@ const Login = ({ closeModal }) => {
     e.preventDefault();
     try {
       const response = await API.post('/users/login', { username, password });
+      const { token, role, userId } = response.data;
+
       localStorage.setItem('userId', response.data.id);
-      localStorage.setItem('accessToken', response.data.token);
+      // localStorage.setItem('accessToken', response.data.token);
       localStorage.setItem('refreshToken', response.data.refreshToken);
+      localStorage.setItem('accessToken', token);
+      localStorage.setItem('role', role); // <-- Здесь сохраняется роль
+      // localStorage.setItem('userId', userId);
 
       if (closeModal) closeModal(); // Закрываем модальное окно после успешного входа
       navigate(`/account/profile/${response.data.id}`); // Переход на профиль

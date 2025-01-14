@@ -1,0 +1,21 @@
+.participant-avatar {
+    width: 50px; /* Ширина аватарки */
+    height: 50px; /* Высота аватарки */
+    border-radius: 50%; /* Скругление для круглой формы */
+    object-fit: cover; /* Обеспечивает равномерное заполнение изображения */
+    border: 2px solid #ccc; /* Добавляет границу вокруг изображения */
+  }
+  
+  li {
+    list-style-type: none; /* Убирает маркеры списка */
+  }
+  
+  ul {
+    padding: 0;
+  }
+  
+  li span {
+    font-size: 16px;
+    color: #333;
+  }
+  

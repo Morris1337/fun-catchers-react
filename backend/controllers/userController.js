@@ -296,7 +296,5 @@ const updateWeight = async (req, res) => {
 };
 
 
-
-
 module.exports = { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getUserData, getWeightHistory, recordWeight,
   getBodyMeasurements, updateBodyMeasurements, getBodyMeasurementsHistory, recordBodyMeasurements, updateWeight};

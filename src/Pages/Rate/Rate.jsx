@@ -1,43 +1,42 @@
-import React from 'react';
-import FighterCard from '../fighters/FighterCard/FighterCard';
-import { FighterList } from '../fighters/FighterList/FighterList';
+import React, { useEffect, useState } from 'react';
 import SportistsRateCard from './SportistRateCard.jsx';
-import '../fighters/fighter.scss'
-
+import '../fighters/fighter.scss';
+import API from '../../utils/api.js';
 export default function Rate() {
+    const [users, setUsers] = useState([]);
 
-  // Сортируем список бойцов
-  const sortedFighters = [...FighterList].sort((a, b) => {
-    return (b.activityRate || 0) - (a.activityRate || 0);
-  });
+    useEffect(() => {
+        const fetchUsers = async () => {
+            try {
+                const response = await API.get('/api/users'); // Получаем данные пользователей
+                setUsers(response.data);
+            } catch (error) {
+                console.error('Error fetching users:', error);
+            }
+        };
 
-  // Группируем спортсменов по категориям
-  const groupedFighters = FighterList.reduce((acc, fighter) => {
-    if (!acc[fighter.category]) {
-      acc[fighter.category] = [];
-    }
-    acc[fighter.category].push(fighter);
-    return acc;
-  }, {});
+        fetchUsers();
+    }, []);
 
-  return (
-    <div className='rate-category-container'>
-      <div>
-        <h2>Reitings</h2>
-      </div>
-      {/* Отображаем группы по категориям */}
-          <div className='fighter-card-block'>
-            {sortedFighters.map((fighter, index) => (
-              <SportistsRateCard
-                key={index}
-                img={fighter.img}
-                fighter={fighter.fighter}
-                discipline={fighter.discipline}
-                activityRate={fighter.activityRate}
-                // category={fighter.category}
-              />
-            ))}
-          </div>
+    // Сортируем пользователей по рейтингу
+    const sortedUsers = [...users].sort((a, b) => b.rating - a.rating);
+
+    return (
+        <div className='rate-category-container'>
+            <div>
+                <h2>Рейтинг спортсменов</h2>
+            </div>
+            <div className='fighter-card-block'>
+                {sortedUsers.map((user, index) => (
+                    <SportistsRateCard
+                        key={index}
+                        img={`http://localhost:3001${user.profile_picture || '/static/default-avatar.png'}`}
+                        fighter={user.username}
+                        activityRate={user.rating}
+                        discipline={`Funs: ${user.currency}`} // Валюта
+                    />
+                ))}
+            </div>
         </div>
-  );
+    );
 }

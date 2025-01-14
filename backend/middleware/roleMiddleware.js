@@ -1,17 +1,21 @@
 const jwt = require('jsonwebtoken');
 
-const checkRole = (requiredRole) => {
+const checkRoles = (allowedRoles) => {
   return (req, res, next) => {
     try {
-      const token = req.header('Authorization').split(' ')[1];
+      const token = req.header('Authorization')?.split(' ')[1];
+      if (!token) {
+        return res.status(401).json({ message: 'No token provided' });
+      }
+
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-      // Проверка роли пользователя
-      if (decoded.role !== requiredRole && decoded.role !== 'superadmin') {
+      // Проверка, входит ли роль пользователя в разрешенные
+      if (!allowedRoles.includes(decoded.role) && decoded.role !== 'superadmin') {
         return res.status(403).json({ message: 'Access denied' });
       }
 
-      req.user = decoded; // Добавляем пользователя в запрос
+      req.user = decoded; // Сохраняем данные пользователя в запросе
       next();
     } catch (err) {
       res.status(401).json({ message: 'Invalid token' });
@@ -19,4 +23,4 @@ const checkRole = (requiredRole) => {
   };
 };
 
-module.exports = checkRole;
+module.exports = checkRoles;

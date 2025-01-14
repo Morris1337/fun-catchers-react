@@ -1,4 +1,5 @@
-import {Chart as ChartJS, LineElement, CategoryScale, LinearScale, PointElement, Title, Tooltip, Legend, TimeScale } from "chart.js";
+import {Chart as ChartJS, LineElement, BarElement, CategoryScale, LinearScale, PointElement, Title, Tooltip, Legend, TimeScale } from "chart.js";
+import { Bar } from "react-chartjs-2";
 import 'chartjs-adapter-date-fns';
 import ChangeMeasurements from "./ChangeMeasurements";
 import React,{ useEffect, useState } from 'react';
@@ -13,7 +14,7 @@ import UserPostProfile from '../Publikacija/UserPost/UserPostProfile';
 import Publikacija from '../Publikacija/Publikacija';
 
 export default function Profile() {
-  ChartJS.register(LineElement, CategoryScale, LinearScale, PointElement, Title, Tooltip, Legend, TimeScale);
+  ChartJS.register(LineElement, CategoryScale, LinearScale, PointElement, Title, Tooltip, Legend, BarElement, TimeScale);
   const { id } = useParams(); // Получаем ID из URL
   const navigate = useNavigate();
   const [profileData, setProfileData] = useState(null);
@@ -22,7 +23,9 @@ export default function Profile() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [openModalUpdate, setOpenModalOpen] = useState (false)
   const [bodyMeasurementsHistory, setBodyMeasurementsHistory] = useState([]);
-
+  const [statistics, setStatistics] = useState(null);
+  const [monthlyStats, setMonthlyStats] = useState([]);
+  const [notifications, setNotifications] = useState([]);
 
   const userId = id || localStorage.getItem('userId'); // Получаем ID из URL или localStorage
 
@@ -40,6 +43,21 @@ export default function Profile() {
   
     fetchProfile();
   }, [id]);
+
+useEffect(() => {
+    const fetchNotifications = async () => {
+        try {
+            const response = await API.get('/users/profile', {
+                headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+            });
+            setNotifications(response.data.notifications || []);
+        } catch (error) {
+            console.error('Error fetching notifications:', error);
+        }
+    };
+
+    fetchNotifications();
+}, []);
 
   
   useEffect(() => {
@@ -63,6 +81,49 @@ export default function Profile() {
   
     fetchProfile();
   }, [id, navigate]);
+
+  useEffect(() => {
+    const fetchStatistics = async () => {
+        try {
+            const response = await API.get('/activities/statistics', {
+                headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+            });
+            setStatistics(response.data);
+        } catch (error) {
+            console.error('Ошибка загрузки статистики:', error);
+        }
+    };
+
+    fetchStatistics();
+}, []);
+
+useEffect(() => {
+  const fetchMonthlyStats = async () => {
+      try {
+          const response = await API.get('/activities/statistics/monthly', {
+              headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` }
+          });
+          setMonthlyStats(response.data);
+      } catch (error) {
+          console.error('Ошибка загрузки статистики по месяцам:', error);
+      }
+  };
+
+  fetchMonthlyStats();
+}, []); 
+
+const formattedStats = {
+  labels: monthlyStats.map(stat => stat.month.trim()), // Убираем пробелы из названий месяцев
+  datasets: [
+      {
+          label: 'Активности',
+          data: monthlyStats.map(stat => parseInt(stat.activity_count, 10)),
+          backgroundColor: 'rgba(75, 192, 192, 0.5)',
+          borderColor: 'rgba(75, 192, 192, 1)',
+          borderWidth: 1,
+      },
+  ],
+};
 
   const fetchBodyMeasurementsHistory = async () => {
     try {
@@ -254,6 +315,41 @@ const saveChanges = async () => {
   }
 };
 
+const handleAvatarDelete = async () => {
+  try {
+      await API.delete('/users/delete-avatar');
+      alert('Аватарка успешно удалена');
+      setProfileData({ ...profileData, profile_picture: null });
+  } catch (error) {
+      console.error('Ошибка при удалении аватарки:', error);
+      alert('Не удалось удалить аватарку');
+  }
+};
+
+const handleAvatarUpload = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append('avatar', file);
+
+  try {
+      const response = await API.post('/users/upload-avatar', formData, {
+          headers: {
+              'Content-Type': 'multipart/form-data',
+              Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
+          },
+      });
+      alert('Аватарка успешно обновлена');
+      setProfileData({ ...profileData, profile_picture: response.data.avatarUrl });
+  } catch (error) {
+      console.error('Ошибка при загрузке аватарки:', error);
+      alert(error.response?.data?.message || 'Не удалось загрузить аватарку');
+  }
+};
+
+
+
 
   const openModal = () => {
       fetchWeightHistory();
@@ -276,6 +372,17 @@ const saveChanges = async () => {
 
   return (
     <div key={profileData.id} className="profile-container">
+      <div className="notifications-section">
+        <h3>Notifications</h3>
+        <ul>
+            {notifications.map((notification, index) => (
+                <li key={index}>
+                    <p>{notification.message}</p>
+                    <small>{new Date(notification.date).toLocaleString()}</small>
+                </li>
+            ))}
+        </ul>
+    </div>
     {/* Верхняя панель */}
     <header className="header">
       <h1>USER PROFILE</h1>
@@ -286,11 +393,28 @@ const saveChanges = async () => {
     <div className="main-content">
       {/* Левая панель */}
       <div className="left-panel">
-        <img
-          src="https://via.placeholder.com/150"
-          alt="User Profile"
-          className="profile-img"
-        />
+        <div className="avatar-image">
+          <img
+            src={profileData.profile_picture ? `http://localhost:3001${profileData.profile_picture}` : '/static/default-avatar.png'}
+            alt="User Profile"
+            className="profile-img"
+          />
+          <input
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarUpload}
+              style={{ marginTop: '10px' }}
+          />
+                  {/* <button onClick={handleAvatarDelete}>Удалить аватарку</button> */}
+
+        </div>
+        <div>
+        <div>
+            <h3>Рейтинг: {profileData.rating}</h3>
+            <h3>Валюта: {profileData.currency} Funs</h3>
+        </div>
+
+        </div>
         <div className="user-info">
           <h2>{profileData.username}</h2>
           <div className='user-info-birth'>
@@ -369,41 +493,57 @@ const saveChanges = async () => {
       {/* Правая панель */}
       <div className="right-panel">
         <div className="stats-section">
-          <h3>Statistics</h3>
-          <div className="stats-grid">
-            <div>
-              <span>Trainings</span>
-              <h4>22</h4>
-            </div>
-            <div>
-              <span>Competitions</span>
-              <h4>15</h4>
-            </div>
-            <div>
-              <span>Events</span>
-              <h4>10</h4>
-            </div>
-          </div>
+            <h3>Statistics</h3>
+            {statistics ? (
+                <ul>
+                    <li>Trainings: {statistics.trainings}</li>
+                    <li>Competitions: {statistics.competitions}</li>
+                    <li>Events: {statistics.events}</li>
+                </ul>
+            ) : (
+                <p>Loading...</p>
+            )}
         </div>
 
         {/* Блок графиков */}
         <div className="charts-section">
-          <h3>Progress</h3>
-          <div className="chart-bar">
-            <div className="bar" style={{ height: "70%" }}>
-              <span>Jan</span>
-            </div>
-            <div className="bar" style={{ height: "80%" }}>
-              <span>Feb</span>
-            </div>
-            <div className="bar" style={{ height: "90%" }}>
-              <span>Mar</span>
-            </div>
-            <div className="bar" style={{ height: "60%" }}>
-              <span>Apr</span>
-            </div>
-          </div>
-        </div>
+          <h3>Monthly Activity Statistics</h3>
+          <Bar
+              data={formattedStats}
+              options={{
+                  responsive: true,
+                  plugins: {
+                      title: {
+                          display: true,
+                          text: 'Monthly Activities',
+                      },
+                      tooltip: {
+                          callbacks: {
+                              label: function (tooltipItem) {
+                                  return `${tooltipItem.raw} активности`;
+                              },
+                          },
+                      },
+                  },
+                  scales: {
+                      x: {
+                          title: {
+                              display: true,
+                              text: 'Месяц',
+                          },
+                      },
+                      y: {
+                          beginAtZero: true,
+                          title: {
+                              display: true,
+                              text: 'Количество',
+                          },
+                      },
+                  },
+              }}
+          />
+      </div>
+
         <div>
       {/* <Outlet/> */}
       <Publikacija/>

@@ -1,15 +1,18 @@
 const express = require('express');
+const cron = require('node-cron');
 const cors = require('cors');
 const userRoutes = require('./routes/users');
 const postRoutes = require('./routes/posts'); // Импорт маршрута для постов
 const authenticateToken = require('./middleware/authenticateToken');
+const redis = require('redis');
+const client = redis.createClient();
 
 const app = express();
 
 app.use('/uploads', express.static('uploads'));
 
 // Разрешаем CORS для фронтенда
-app.use(cors({ origin: 'http://localhost:3000' })); // URL фронтенда
+app.use(cors({ origin: '*' })); // URL фронтенда
 
 // Позволяем Express парсить JSON-тело запросов
 app.use(express.json());
@@ -71,3 +74,63 @@ app.use((req, res, next) => {
   next();
 });
 
+const activitiesRouter = require('./routes/activities');
+app.use('/api/activities', activitiesRouter);
+
+
+
+// CRON-задача для финализации активностей  
+cron.schedule('0 * * * *', async () => {
+  try {
+    // Находим завершенные активности
+    const completedActivities = await pool.query(`
+      SELECT a.id, a.rating_points, a.currency_reward, ap.user_id
+      FROM activities a
+      JOIN activity_participants ap ON a.id = ap.activity_id
+      WHERE a.end_time < NOW() AND ap.confirmed = TRUE
+    `);
+
+    // Распределяем награды
+    for (const activity of completedActivities.rows) { // Здесь activity объявляется
+      await pool.query(
+        `UPDATE users SET 
+            rating = rating + $1,
+            currency = currency + $2
+         WHERE id = $3`,
+        [activity.rating_points, activity.currency_reward, activity.user_id]
+      );
+
+      await pool.query(
+        `UPDATE users SET 
+            notifications = COALESCE(notifications, '[]'::jsonb) || $1::jsonb
+         WHERE id = $2`,
+        [JSON.stringify({
+            type: 'reward',
+            message: `You received ${activity.rating_points} points and ${activity.currency_reward} currency for activity!`,
+            date: new Date(),
+        }), activity.user_id]
+      );
+    }
+
+    // Удаляем завершенные активности
+    await pool.query(`DELETE FROM activities WHERE end_time < NOW()`);
+    console.log('Completed activities finalized and cleaned.');
+  } catch (error) {
+    console.error('Error finalizing activities:', error);
+  }
+});
+
+
+const getCachedActivities = async (req, res) => {
+  client.get('activities', async (err, data) => {
+      if (err) throw err;
+
+      if (data) {
+          res.json(JSON.parse(data));
+      } else {
+          const activities = await pool.query(`SELECT * FROM activities ORDER BY start_time ASC`);
+          client.setex('activities', 3600, JSON.stringify(activities.rows)); // Кеш на 1 час
+          res.json(activities.rows);
+      }
+  });
+};

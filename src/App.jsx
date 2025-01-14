@@ -14,6 +14,9 @@ import Profile from './Pages/account/profile/Profile';
 import Settings from './Pages/account/Settings/Settings';
 import Publikacija from './Pages/account/Publikacija/Publikacija';
 import UserPostProfile from './Pages/account/Publikacija/UserPost/UserPostProfile';
+import Activities from './Pages/account/activityes/Activities';
+import AdminPanel from './Pages/account/adminPanel/AdminPanel';
+import CreateActivity from './Pages/account/activityes/CreateActivity';
 function App() {
   return (
     <>
@@ -37,6 +40,9 @@ function App() {
             </Route>
             <Route path='settings' element={<Settings/>}/>
             <Route path='publikacija' element={<Publikacija/>}/>
+            <Route path="activities" element={<Activities />} />
+            <Route path="adminPanel" element={<AdminPanel />} />
+            <Route path='createActivity' element={<CreateActivity/>}/>
           </Route>
         </Routes>
         <Footer />
