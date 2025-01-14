@@ -133,18 +133,36 @@ const Activities = () => {
     }, []);
 
     // Автоматическое завершение активности
+    useEffect(() => {
+        const interval = setInterval(() => {
+            const now = new Date();
+            activities.forEach(activity => {
+                const endTime = new Date(activity.end_time);
+    
+                // Проверяем, завершена ли активность
+                if (!activity.isFinalized && now >= endTime) {
+                    finalizeActivity(activity.id);
+                }
+            });
+        }, 60000); // Проверка каждые 60 секунд
+    
+        return () => clearInterval(interval);
+    }, [activities]);
+    
     const finalizeActivity = async (activityId) => {
         try {
             await API.post(`/activities/finalize/${activityId}`, {}, {
                 headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
             });
             console.log(`Активность ${activityId} успешно завершена`);
+    
+            // Обновляем список активностей
+            fetchActivities();
         } catch (error) {
             console.error(`Ошибка при завершении активности ${activityId}:`, error);
         }
-    };
+    };    
     
-
     return (
         <div>
             <h1>Activities</h1>

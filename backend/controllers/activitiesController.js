@@ -132,31 +132,23 @@ const participateInActivity = async (req, res) => {
 
 // Подтвердить участие
 const confirmParticipation = async (req, res) => {
-    const { activityId, userId, attended } = req.body;
-
-    if (!activityId || !userId || attended === undefined) {
-        return res.status(400).json({ message: 'Invalid request data' });
-    }
-
     try {
-        const result = await pool.query(
-            `UPDATE activity_participants
-             SET attended = $3
-             WHERE activity_id = $1 AND user_id = $2
-             RETURNING *`, // Возвращаем обновлённую запись
-            [activityId, userId, attended]
+        const { userId, activityId, attended } = req.body;
+
+        await pool.query(
+            `UPDATE activity_participants 
+            SET attended = $1 
+            WHERE activity_id = $2 AND user_id = $3`,
+            [attended, activityId, userId]
         );
 
-        if (result.rowCount === 0) {
-            return res.status(404).json({ message: 'Participant not found' });
-        }
-
-        res.json({ message: 'Participation updated successfully', participant: result.rows[0] });
+        res.json({ message: 'Статус участия обновлен' });
     } catch (error) {
-        console.error('Error updating participation:', error);
-        res.status(500).json({ message: 'Server error' });
+        console.error('Ошибка при обновлении участия:', error);
+        res.status(500).json({ message: 'Ошибка сервера при обновлении участия' });
     }
 };
+
 
 
 
@@ -198,38 +190,62 @@ const leaveActivity = async (req, res) => {
     }
 };
 
-const finalizeActivity = async (req, res) => {
-    try {
-        const { activityId } = req.params;
+let activeFinalizationProcesses = new Set();
 
-        // Проверить завершенность мероприятия
+const finalizeActivity = async (req, res) => {
+    const { activityId } = req.params;
+
+    // Проверяем, не выполняется ли уже процесс для этой активности
+    if (activeFinalizationProcesses.has(activityId)) {
+        return res.status(400).json({ message: 'Процесс завершения уже выполняется для этой активности.' });
+    }
+
+    try {
+        // Добавляем ID активности в список активных процессов
+        activeFinalizationProcesses.add(activityId);
+
+        // Получаем данные активности
         const activity = await pool.query('SELECT * FROM activities WHERE id = $1', [activityId]);
         if (!activity.rows.length) {
-            return res.status(404).json({ message: 'Мероприятие не найдено' });
+            activeFinalizationProcesses.delete(activityId); // Удаляем из активных
+            return res.status(404).json({ message: 'Активность не найдена.' });
         }
 
+        const endTime = new Date(activity.rows[0].end_time);
+        if (new Date() < endTime) {
+            activeFinalizationProcesses.delete(activityId); // Удаляем из активных
+            return res.status(400).json({ message: 'Активность ещё не завершилась.' });
+        }
+
+        if (activity.rows[0].is_finalized) {
+            activeFinalizationProcesses.delete(activityId); // Удаляем из активных
+            return res.status(400).json({ message: 'Активность уже завершена.' });
+        }
+
+        // Логика завершения активности
+        await pool.query('UPDATE activities SET is_finalized = TRUE WHERE id = $1', [activityId]);
+
+        // Дополнительно начисляем валюту и рейтинг для участников
         const participants = await pool.query(
-            'SELECT user_id FROM activity_participants WHERE activity_id = $1 AND attended = true',
+            `SELECT user_id FROM activity_participants WHERE activity_id = $1 AND attended = TRUE`,
             [activityId]
         );
 
-        // Начислить очки и валюту
-        for (const participant of participants.rows) {
+        participants.rows.forEach(async (participant) => {
             await pool.query(
-                'UPDATE users SET rating = rating + $1, currency = currency + $2 WHERE id = $3',
-                [activity.rows[0].rating_points, activity.rows[0].currency_reward, participant.user_id]
+                `UPDATE users SET rating = rating + 10, currency = currency + 10 WHERE id = $1`,
+                [participant.user_id]
             );
-        }
+        });
 
-        return res.status(200).json({ message: 'Активность завершена, очки начислены' });
+        activeFinalizationProcesses.delete(activityId); // Удаляем из активных
+        res.status(200).json({ message: 'Активность успешно завершена.' });
     } catch (error) {
+        activeFinalizationProcesses.delete(activityId); // Удаляем из активных
         console.error('Ошибка при завершении активности:', error);
-        res.status(500).json({ message: 'Ошибка сервера' });
+        res.status(500).json({ message: 'Ошибка при завершении активности.' });
     }
 };
-
-
-
 
 
 

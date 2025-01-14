@@ -1,10 +1,17 @@
 import React from 'react';
-import '../activities.scss'
+import '../activities.scss';
+import API from '../../../../utils/api';
 export default function ParticipantsModal({ activityId, participants, onClose, updateParticipation }) {
     const userRole = localStorage.getItem('role'); // Роль пользователя
-    const handleAttendanceChange = (userId, isChecked) => {
-        updateParticipation(userId, activityId, isChecked);
+    const handleAttendanceChange = async (userId, isChecked) => {
+        try {
+            updateParticipation(userId, activityId, isChecked);
+        } catch (error) {
+            console.error('Ошибка при обновлении статуса участия:', error);
+        }
     };
+    
+    
     
 
     return (
