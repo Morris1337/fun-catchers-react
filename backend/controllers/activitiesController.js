@@ -229,12 +229,19 @@ const finalizeActivity = async (req, res) => {
             [activityId]
         );
 
+        // Получаем очки и валюту из активности
+        const ratingPoints = activity.rows[0].rating_points || 0;
+        const currencyReward = activity.rows[0].currency_reward || 0;
+
         // Начисляем очки и валюту для каждого участника
         for (const participant of participants.rows) {
             const userId = participant.user_id;
             await pool.query(
-                `UPDATE users SET rating = rating + 1, currency = currency + 1 WHERE id = $1`,
-                [userId]
+                `UPDATE users 
+                SET rating = rating + $1, 
+                    currency = currency + $2 
+                WHERE id = $3`,
+                [ratingPoints, currencyReward, userId]
             );
         }
 
@@ -246,6 +253,7 @@ const finalizeActivity = async (req, res) => {
         res.status(500).json({ message: 'Ошибка при завершении активности.' });
     }
 };
+
 
 
 

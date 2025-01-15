@@ -164,7 +164,7 @@ const Activities = () => {
     };    
     
     return (
-        <div>
+        <div className='activities-conteiner'>
             <h1>Activities</h1>
             <ul>
                 {activities.map(activity => (

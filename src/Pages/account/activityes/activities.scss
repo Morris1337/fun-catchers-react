@@ -18,4 +18,32 @@
     font-size: 16px;
     color: #333;
   }
+
+  .block-profile-content{
+    h1{
+        text-align: center;
+    }
+    .activities-conteiner{
+        width: 1000px;
+        display: grid;
+        justify-content: center;
+        li{
+            width: 500px;
+        }
+    }
+  }
+
+  .create-activity{
+    display: grid;
+    justify-content: center;
+    width: 1000px;
+    form{
+        display: grid;
+        input, textarea, select, button{
+            margin-top: 10px;
+            height: 30px;
+            border-radius: 10px;
+        }
+    }
+  }
   
