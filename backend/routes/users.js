@@ -8,7 +8,8 @@ const { body, validationResult } = require('express-validator');
 const authenticateToken = require('../middleware/authenticateToken');
 const { registerUser, loginUser, refreshToken } = require('../controllers/authController');
 const { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getWeightHistory, recordWeight,
-  getBodyMeasurements, updateBodyMeasurements, getBodyMeasurementsHistory, recordBodyMeasurements} = require('../controllers/userController');
+  getBodyMeasurements, updateBodyMeasurements, getBodyMeasurementsHistory, recordBodyMeasurements,
+  getUserNotifications,markNotificationAsRead} = require('../controllers/userController');
 
 
 const router = express.Router();
@@ -148,6 +149,9 @@ router.post('/update-body-measurements', updateBodyMeasurements);
 router.get('/:id/body-measurements-history', getBodyMeasurementsHistory);
 
 router.post('/record-body-measurements', recordBodyMeasurements);
+
+router.get('/notifications', authenticateToken, getUserNotifications);
+router.post('/notifications/read', authenticateToken, markNotificationAsRead);
 
 // router.post('/create', authenticateToken, authorizeRole(['admin', 'coach']), createActivity);
 

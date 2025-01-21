@@ -1,4 +1,8 @@
 const express = require('express');
+const WebSocket = require('ws');
+const http = require('http'); // Добавляем HTTP-сервер
+
+
 const cron = require('node-cron');
 const cors = require('cors');
 const userRoutes = require('./routes/users');
@@ -80,46 +84,57 @@ app.use('/api/activities', activitiesRouter);
 
 
 // CRON-задача для финализации активностей  
-cron.schedule('0 * * * *', async () => {
+cron.schedule('*/1 * * * *', async () => {
   try {
-    // Находим завершенные активности
     const completedActivities = await pool.query(`
-      SELECT a.id, a.rating_points, a.currency_reward, ap.user_id
+      SELECT a.id, a.title, a.rating_points, a.currency_reward, a.status, ap.user_id
       FROM activities a
       JOIN activity_participants ap ON a.id = ap.activity_id
-      WHERE a.end_time < NOW() AND ap.confirmed = TRUE
+      WHERE a.end_time < NOW() AND ap.attended = TRUE AND a.is_finalized = FALSE
     `);
 
-    // Распределяем награды
-    for (const activity of completedActivities.rows) { // Здесь activity объявляется
-      await pool.query(
-        `UPDATE users SET 
-            rating = rating + $1,
-            currency = currency + $2
-         WHERE id = $3`,
-        [activity.rating_points, activity.currency_reward, activity.user_id]
-      );
+    for (const activity of completedActivities.rows) {
+      const status = activity.status ? activity.status.toLowerCase() : null;
 
-      await pool.query(
-        `UPDATE users SET 
-            notifications = COALESCE(notifications, '[]'::jsonb) || $1::jsonb
-         WHERE id = $2`,
-        [JSON.stringify({
-            type: 'reward',
-            message: `You received ${activity.rating_points} points and ${activity.currency_reward} currency for activity!`,
-            date: new Date(),
-        }), activity.user_id]
-      );
+      if (!status || !['trainings', 'competitions', 'events'].includes(status)) {
+        console.error(`Некорректный статус активности: ${status}`);
+        continue;
+      }
+
+      try {
+        await pool.query(`
+          UPDATE users 
+          SET rating = rating + $1,
+              currency = currency + $2,
+              ${status}_count = COALESCE(${status}_count, 0) + 1
+          WHERE id = $3
+        `, [activity.rating_points, activity.currency_reward, activity.user_id]);
+
+        console.log(`Пользователь ${activity.user_id} обновлен для активности ${activity.id}.`);
+      } catch (error) {
+        console.error(`Ошибка обновления пользователя ${activity.user_id}:`, error);
+      }
+
+      await pool.query(`UPDATE activities SET is_finalized = TRUE WHERE id = $1`, [activity.id]);
+      console.log(`Активность ${activity.id} завершена.`);
     }
-
-    // Удаляем завершенные активности
-    await pool.query(`DELETE FROM activities WHERE end_time < NOW()`);
-    console.log('Completed activities finalized and cleaned.');
   } catch (error) {
-    console.error('Error finalizing activities:', error);
+    console.error('Ошибка в CRON-задаче:', error);
   }
 });
 
+
+// Создаём HTTP-сервер и передаём в него приложение Express
+const server = http.createServer(app);
+
+const wss = new WebSocket.Server({ server });
+
+wss.on('connection', (ws) => {
+  console.log('Клиент подключен к WebSocket');
+  ws.on('message', (message) => {
+    console.log('Получено сообщение от клиента:', message);
+  });
+});
 
 const getCachedActivities = async (req, res) => {
   client.get('activities', async (err, data) => {

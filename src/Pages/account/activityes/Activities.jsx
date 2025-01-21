@@ -1,13 +1,58 @@
 import React, { useState, useEffect } from 'react';
-import API from '../../../utils/api';
 import ParticipantsModal from './participantsModal/ParticipantsModal';
+import API from '../../../utils/api';
+const socket = new WebSocket('ws://localhost:3001');
 
 const Activities = () => {
     const [activities, setActivities] = useState([]);
+    const [statistics, setStatistics] = useState(null);
     const [participants, setParticipants] = useState([]);
     const [showModal, setShowModal] = useState(false);
     const [selectedActivityId, setSelectedActivityId] = useState(null);
 
+    useEffect(() => {
+        socket.onopen = () => {
+            console.log('WebSocket соединение установлено');
+        };
+
+        socket.onmessage = async (event) => {
+            const data = JSON.parse(event.data);
+            if (data.type === 'activityFinalized') {
+              console.log('Активность завершена:', data.message);
+              await fetchActivities(); // Обновляем активности
+              const updatedStats = await fetchStatistics(); // Обновляем статистику
+              setStatistics(updatedStats);
+            }
+          };
+          
+
+        return () => socket.close(); // Закрываем соединение при размонтировании
+    }, []);
+
+    const fetchStatistics = async () => {
+        try {
+          const response = await API.get('/activities/statistics', {
+            headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+          });
+          console.log('Статистика обновлена:', response.data);
+          // Вы можете использовать setStatistics, если нужно сохранить статистику в состоянии
+        } catch (error) {
+          console.error('Ошибка при загрузке статистики:', error);
+        }
+      };
+      
+    const fetchMonthlyStats = async () => {
+        try {
+            const response = await API.get('/activities/statistics/monthly', {
+                headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+            });
+            console.log('Monthly stats fetched:', response.data);
+            // Обновление состояния или вызов функции, которая будет использовать данные
+        } catch (error) {
+            console.error('Ошибка загрузки статистики по месяцам:', error);
+        }
+    };
+    
     // Получение списка активностей
     // Загрузка активностей
     const fetchActivities = async () => {
@@ -74,6 +119,8 @@ const Activities = () => {
                         : participant
                 )
             );
+            // Обновляем статистику
+            fetchMonthlyStats();
         } catch (error) {
             console.error('Ошибка при обновлении участия:', error);
             alert('Ошибка при обновлении участия');
@@ -150,18 +197,51 @@ const Activities = () => {
     }, [activities]);
     
     const finalizeActivity = async (activityId) => {
+        if (!activityId) {
+            console.error('activityId не указан.');
+            return;
+        }
         try {
             await API.post(`/activities/finalize/${activityId}`, {}, {
                 headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
             });
             console.log(`Активность ${activityId} успешно завершена`);
     
-            // Обновляем список активностей
-            fetchActivities();
+            // Обновляем статистику
+            fetchStatistics();
+            fetchMonthlyStats();
+            fetchActivities(); // Обновляем список активностей
         } catch (error) {
-            console.error(`Ошибка при завершении активности ${activityId}:`, error);
+            console.error(`Ошибка при завершении активности ${activityId}:`, error.response?.data?.message || error.message);
         }
-    };    
+    };
+      useEffect(() => {
+        const interval = setInterval(() => {
+          activities.forEach(activity => {
+            if (!activity.isFinalized && new Date(activity.end_time) < new Date()) {
+                console.log(`Активность ${activity.id} уже завершена.`);
+                finalizeActivity(activity.id).then(() => {
+                    // Обновляем статистику после завершения активности
+                    fetchStatistics();
+                    fetchMonthlyStats(); // Если есть отдельная функция для месячной статистики
+                    console.log(`Активность ${activity.id} успешно завершена.`);
+                  });
+            }
+          });
+        }, 60000); // Каждые 60 секунд
+      
+        return () => clearInterval(interval);
+      }, [activities]);
+            
+    //   socket.onmessage = async (event) => {
+    //     const data = JSON.parse(event.data);
+    //     if (data.type === 'activityFinalized') {
+    //         alert(data.message);
+    //         await fetchActivities(); // Обновляем список активностей
+    //         const updatedStats = await fetchStatistics(); // Обновляем статистику
+    //         setStatistics(updatedStats);
+    //     }
+    // };
     
     return (
         <div className='activities-conteiner'>

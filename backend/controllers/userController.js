@@ -45,6 +45,44 @@ const getUserById = async (req, res) => {
   }
 };
 
+const getUserNotifications = async (req, res) => {
+  const userId = req.user?.id;
+
+  if (!userId) {
+    return res.status(400).json({ message: 'User ID not found in token' });
+  }
+
+  try {
+    const notifications = await pool.query(`
+      SELECT * FROM notifications
+      WHERE user_id = $1 AND is_read = FALSE
+      ORDER BY created_at DESC
+    `, [userId]);
+
+    res.json(notifications.rows);
+  } catch (error) {
+    console.error('Ошибка при получении уведомлений:', error.message);
+    res.status(500).json({ message: 'Ошибка при загрузке уведомлений' });
+  }
+};
+
+
+const markNotificationAsRead = async (req, res) => {
+  const { notificationId } = req.body;
+
+  try {
+      await pool.query(`
+          UPDATE notifications SET is_read = TRUE WHERE id = $1
+      `, [notificationId]);
+
+      res.json({ message: 'Уведомление отмечено как прочитанное' });
+  } catch (error) {
+      console.error('Ошибка при обновлении уведомления:', error);
+      res.status(500).json({ message: 'Ошибка сервера' });
+  }
+};
+
+
 const jwt = require('jsonwebtoken');
 
 // Получение данных текущего пользователя
@@ -250,12 +288,6 @@ const getBodyMeasurementsHistory = async (req, res) => {
   }
 };
 
-
-
-
-
-
-
 const recordBodyMeasurements = async (req, res) => {
   const { userId, measurements } = req.body;
 
@@ -297,4 +329,5 @@ const updateWeight = async (req, res) => {
 
 
 module.exports = { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getUserData, getWeightHistory, recordWeight,
-  getBodyMeasurements, updateBodyMeasurements, getBodyMeasurementsHistory, recordBodyMeasurements, updateWeight};
+  getBodyMeasurements, updateBodyMeasurements, getBodyMeasurementsHistory, recordBodyMeasurements, updateWeight,
+  getUserNotifications,markNotificationAsRead};

@@ -27,6 +27,7 @@ const CreateActivity = () => {
                 max_participants: Number(formData.max_participants),
                 rating_points: Number(formData.rating_points),
                 currency_reward: Number(formData.currency_reward),
+                status: formData.status.toLowerCase(),
             };
     
             const response = await API.post('/activities/create', preparedData, {
@@ -121,16 +122,11 @@ const CreateActivity = () => {
                     onChange={handleChange}
                     required
                 >
-                    <option value="">Select Status</option>
-                    <option value="Kikbokss">Kikbokss</option>
-                    <option value="Taekwondo">Taekwondo</option>
-                    <option value="Bokss">Bokss</option>
-                    <option value="Fitness">Fitness</option>
-                    <option value="Crossfit">Crossfit</option>
-                    <option value="Running">Running</option>
-                    <option value="Competition">Competition</option>
-                    <option value="Events">Events</option>
-                    <option value="Other">Other</option>
+                    <option value="">Выберите категорию</option>
+                    <option value="trainings">Тренировки</option>
+                    <option value="competitions">Соревнования</option>
+                    <option value="events">Мероприятия</option>
+                    <option value="Others">Другое</option>
                 </select>
                 <button type="submit">Create</button>
             </form>
