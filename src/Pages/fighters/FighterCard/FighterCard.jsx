@@ -1,8 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import API from '../../../utils/api';
 import '../fighter.scss';
 
-export default function FighterCard({ img, fighter, category, discipline, activityRate, wight }) {
+export default function FighterCard({ img, fighter, category, discipline, activityRate, wight, id }) {
+
+  
   const [openFighterInfo, setOpenFighterInfo] = useState(false);
+  const [profileData, setProfileData] = useState(null);
+  
+
+  const fetchData = useCallback(async (url, setter, errorMessage) => {
+    try {
+      const response = await API.get(url, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+      });
+      setter(response.data);
+    } catch (error) {
+      console.error(errorMessage, error);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchData(`/users/${id}`, setProfileData, 'Ошибка при загрузке профиля:');
+  }, [id, fetchData]);
+  
 
   const handleFighterInfo = (e) => {
     e.stopPropagation(); // Останавливаем всплытие события
@@ -20,7 +41,11 @@ export default function FighterCard({ img, fighter, category, discipline, activi
       onClick={() => setOpenFighterInfo(true)} // Открываем окно при клике на карточку
     >
       <div className="fighter-img">
-        <img src={img} alt="" />
+        <img
+          src={profileData?.profile_picture ? `http://localhost:3001${profileData.profile_picture}` : '/static/default-avatar.png'}
+          alt="User Profile"
+          className="profile-img"
+        />      
       </div>
       <div className="fighter-about">
         <h4>{fighter}</h4>
@@ -29,12 +54,16 @@ export default function FighterCard({ img, fighter, category, discipline, activi
           <div className="close-btn" onClick={closeFighterInfo}>X</div>
           {/* Информация о спортсмене */}
           <div className="fighter-img">
-            <img src={img} alt="" />
+            <img
+              src={profileData?.profile_picture ? `http://localhost:3001${profileData.profile_picture}` : '/static/default-avatar.png'}
+              alt="User Profile"
+              className="profile-img"
+            />     
           </div>
           
           <div>
           <p className="fighter-discipline">{discipline || "Vēl nav piedalījusies"}</p>
-          <p className='fighter-activity-rate'>Reiringa skaits: {activityRate || "Nav datu"}</p>
+          <p className='fighter-activity-rate'>Reiringa skaits: {profileData?.rating || 'Нет данных'}</p>
           <p className="fighter-weight">Svara kategorija: {wight || "Nav datu"}</p>
           </div>
         </div>

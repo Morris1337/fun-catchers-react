@@ -90,6 +90,9 @@ export default function () {
                     <img src={FcLogo} alt="logo-fc" />
                 </div>
             </div>
+            <div className='peaple-in-gym'>
+              <h3>Peaple in gym</h3>
+            </div>
             <div className='right-block'>
                 <div className='menu-block'>
                     <img 

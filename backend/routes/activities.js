@@ -1,7 +1,7 @@
 const express = require('express');
 const { createActivity, getActivities, participateInActivity, confirmParticipation, 
     getStatuses, addStatus, leaveActivity, finalizeActivity, getMonthlyActivityStats,
-    getUserStatistics, joinActivity, getParticipants   } = require('../controllers/activitiesController');
+    getUserStatistics, joinActivity, getParticipants, getFullStatistics, getStatistics   } = require('../controllers/activitiesController');
 const authenticateToken = require('../middleware/authenticateToken');
 const checkRoles = require('../middleware/roleMiddleware');
 
@@ -59,6 +59,9 @@ router.post('/leave', authenticateToken, leaveActivity);
 router.post('/finalize/:activityId', authenticateToken, checkRoles(['admin', 'moderator', 'trainer']), finalizeActivity);
 
 router.get('/statistics/monthly', authenticateToken, getMonthlyActivityStats);
+
+router.get('/statistics/full', authenticateToken, getStatistics);
+
 
 
 module.exports = router;

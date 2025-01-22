@@ -186,20 +186,58 @@ export default function Profile() {
     }
 };
 
+
 const fetchMonthlyStats = async () => {
+  try {
+      const response = await API.get('/activities/statistics/monthly', {
+          headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+      });
+      setMonthlyStats(response.data);
+  } catch (error) {
+      console.error('Ошибка загрузки месячной статистики:', error);
+  }
+};
+
+const handleBarClick = () => {
+  if (statistics) {
+      alert(`
+          Тренировки: ${statistics.trainings_count || 0}
+          Мероприятия: ${statistics.events_count || 0}
+          Соревнования: ${statistics.competitions_count || 0}
+      `);
+  } else {
+      alert('Статистика не загружена.');
+  }
+};
+
+const handleAvatarChange = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('avatar', file);
+
     try {
-        const response = await API.get('/activities/statistics/monthly', {
-            headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
-        });
-        setMonthlyStats(response.data);
+        const response = await API.post('/users/upload-avatar', formData, {
+            headers: {
+                Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
+                'Content-Type': 'multipart/form-data',
+            },
+        });      
+        alert('Аватарка успешно обновлена!');
+        setProfileData({ ...profileData, profile_picture: response.data.avatarUrl });
     } catch (error) {
-        console.error('Ошибка загрузки месячной статистики:', error);
+        console.error('Ошибка при обновлении аватарки:', error);
+        alert('Не удалось обновить аватар. Попробуйте снова.');
     }
 };
 
-  return (
+
+
+
+return (
     <div key={profileData.id} className="profile-container">
-      <div className="notifications-section">
+      {/* <div className="notifications-section">
         <h3>Оповещения</h3>
         {notifications.length > 0 ? (
           <ul>
@@ -213,7 +251,7 @@ const fetchMonthlyStats = async () => {
         ) : (
           <p>Нет новых оповещений.</p>
         )}
-      </div>
+      </div> */}
 
       <header className="header">
         <h1>USER PROFILE</h1>
@@ -226,6 +264,16 @@ const fetchMonthlyStats = async () => {
               src={profileData.profile_picture ? `http://localhost:3001${profileData.profile_picture}` : '/static/default-avatar.png'}
               alt="User Profile"
               className="profile-img"
+            />
+            <button onClick={() => document.getElementById('avatarUpload').click()} className="upload-avatar-button">
+                Изменить аватар
+            </button>
+            <input
+                type="file"
+                id="avatarUpload"
+                style={{ display: 'none' }}
+                accept="image/*"
+                onChange={handleAvatarChange}
             />
           </div>
           <div>
@@ -318,14 +366,46 @@ const fetchMonthlyStats = async () => {
             )}
         </div>
 
-          <div className="charts-section">
-              <h3>Monthly Activity Statistics</h3>
-              {monthlyStats && monthlyStats.length > 0 ? (
-                  <Bar data={formattedStats} options={{ responsive: true }} />
-              ) : (
-                  <p>Нет данных для отображения.</p>
-              )}
-          </div>
+        <div className="charts-section">
+            <h3>Monthly Activity Statistics</h3>
+                {monthlyStats && monthlyStats.length > 0 ? (
+                    <Bar
+                    data={{
+                        labels: monthlyStats.map(stat => stat.month),
+                        datasets: [{
+                            label: 'Общее количество',
+                            data: monthlyStats.map(stat => stat.total_count),
+                            backgroundColor: 'rgba(75, 192, 192, 0.5)',
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            borderWidth: 1,
+                        }]
+                    }}
+                    options={{
+                        
+                        responsive: true,
+                        onClick: (evt, elements) => handleBarClick(elements),
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: (tooltipItem) => {
+                                        const index = tooltipItem.dataIndex;
+                                        const details = monthlyStats[index];
+                                        return `
+                                            Тренировки: ${statistics.trainings_count || 0},
+                                            Мероприятия: ${statistics.events_count || 0},
+                                            Соревнования: ${statistics.competitions_count || 0}
+                                        `;
+                                    }
+                                }
+                            }
+                        }
+                    }}
+                />
+                      
+                ) : (
+                    <p>Нет данных для отображения.</p>
+                )}
+            </div>
           <Publikacija />
           <UserPostProfile userId={profileData.id} />
         </div>

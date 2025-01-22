@@ -287,23 +287,98 @@ const getMonthlyActivityStats = async (req, res) => {
                 TO_CHAR(a.start_time, 'YYYY-MM') AS month,
                 COUNT(CASE WHEN a.status = 'Trainings' THEN 1 END) AS trainings_count,
                 COUNT(CASE WHEN a.status = 'Competitions' THEN 1 END) AS competitions_count,
-                COUNT(CASE WHEN a.status = 'Events' THEN 1 END) AS events_count
+                COUNT(CASE WHEN a.status = 'Events' THEN 1 END) AS events_count,
+                COUNT(*) AS total_count
             FROM activity_participants ap
             JOIN activities a ON ap.activity_id = a.id
-            WHERE ap.user_id = $1 AND ap.confirmed = TRUE
+            WHERE ap.user_id = $1 AND ap.attended = TRUE
             GROUP BY TO_CHAR(a.start_time, 'YYYY-MM')
             ORDER BY TO_CHAR(a.start_time, 'YYYY-MM') ASC
         `, [userId]);
 
         res.json(result.rows);
     } catch (error) {
-        console.error(`Ошибка в функции ${req.method} ${req.originalUrl}:`, error.message, error.stack);
-        res.status(500).json({ message: 'Внутренняя ошибка сервера', details: error.message });
+        console.error(error);
+        res.status(500).json({ message: 'Server error' });
     }
 };
 
+const getStatistics = async (req, res) => {
+    const userId = req.user.id;
 
+    try {
+        // Общая статистика
+        const totalStats = await pool.query(`
+            SELECT 
+                COUNT(CASE WHEN a.status = 'Trainings' THEN 1 END) AS trainings_count,
+                COUNT(CASE WHEN a.status = 'Competitions' THEN 1 END) AS competitions_count,
+                COUNT(CASE WHEN a.status = 'Events' THEN 1 END) AS events_count
+            FROM activity_participants ap
+            JOIN activities a ON ap.activity_id = a.id
+            WHERE ap.user_id = $1 AND ap.attended = TRUE
+        `, [userId]);
 
+        // Месячная статистика
+        const monthlyStats = await pool.query(`
+            SELECT 
+                TO_CHAR(a.start_time, 'YYYY-MM') AS month,
+                COUNT(CASE WHEN a.status = 'Trainings' THEN 1 END) AS trainings_count,
+                COUNT(CASE WHEN a.status = 'Competitions' THEN 1 END) AS competitions_count,
+                COUNT(CASE WHEN a.status = 'Events' THEN 1 END) AS events_count,
+                COUNT(*) AS total_count
+            FROM activity_participants ap
+            JOIN activities a ON ap.activity_id = a.id
+            WHERE ap.user_id = $1 AND ap.attended = TRUE
+            GROUP BY TO_CHAR(a.start_time, 'YYYY-MM')
+            ORDER BY TO_CHAR(a.start_time, 'YYYY-MM') ASC
+        `, [userId]);
+
+        res.json({
+            total: totalStats.rows[0], // Общая статистика
+            monthly: monthlyStats.rows // Месячная статистика
+        });
+    } catch (error) {
+        console.error('Ошибка в getStatistics:', error);
+        res.status(500).json({ message: 'Ошибка сервера' });
+    }
+};
+
+const getFullStatistics = async (req, res) => {
+    const userId = req.user.id;
+
+    try {
+        const totalStats = await pool.query(`
+            SELECT 
+                COALESCE(trainings_count, 0) AS trainings_count,
+                COALESCE(competitions_count, 0) AS competitions_count,
+                COALESCE(events_count, 0) AS events_count
+            FROM users
+            WHERE id = $1
+        `, [userId]);
+
+        const monthlyStats = await pool.query(`
+            SELECT 
+                TO_CHAR(a.start_time, 'YYYY-MM') AS month,
+                COUNT(CASE WHEN a.status = 'Trainings' THEN 1 END) AS trainings_count,
+                COUNT(CASE WHEN a.status = 'Competitions' THEN 1 END) AS competitions_count,
+                COUNT(CASE WHEN a.status = 'Events' THEN 1 END) AS events_count,
+                COUNT(*) AS total_count
+            FROM activity_participants ap
+            JOIN activities a ON ap.activity_id = a.id
+            WHERE ap.user_id = $1 AND ap.attended = TRUE
+            GROUP BY TO_CHAR(a.start_time, 'YYYY-MM')
+            ORDER BY TO_CHAR(a.start_time, 'YYYY-MM') ASC
+        `, [userId]);
+
+        res.json({
+            total: totalStats.rows[0],
+            monthly: monthlyStats.rows,
+        });
+    } catch (error) {
+        console.error('Ошибка в getFullStatistics:', error);
+        res.status(500).json({ message: 'Ошибка сервера' });
+    }
+};
 
 const addStatus = async (req, res) => {
     const { status } = req.body;
@@ -380,6 +455,6 @@ const getActivities = async (req, res) => {
 
 module.exports = { createActivity, getActivities, participateInActivity, confirmParticipation,
     getUserStatistics, getStatuses, addStatus, leaveActivity, finalizeActivity, getMonthlyActivityStats,
-    getParticipants
+    getParticipants, getFullStatistics, getStatistics
  };
  

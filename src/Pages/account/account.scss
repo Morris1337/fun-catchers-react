@@ -1,9 +1,14 @@
 .container-account{
     display: flex;
     .block-profile-menu{
+        // margin-top: -50px;
         width: 150px;
         color: white;
+        position: fixed;
+        background: #004700a1;
+        height: 100%;
         ul{
+            margin-top: 50px;
             padding-inline-start: 10px;
             li{
                 list-style: none;
@@ -18,3 +23,58 @@
         align-items: center;
     }
 }
+
+.sidebar {
+    position: fixed;
+    top: 0; /* Устанавливаем позицию от самого верха */
+    left: 0;
+    width: 250px; /* Ширина бокового меню */
+    height: 100vh; /* Покрывает всю высоту экрана */
+    background-color: #333;
+    color: #fff;
+    overflow-y: auto;
+    transition: transform 0.3s ease-in-out, top 0.3s ease-in-out;
+    z-index: 1000;
+}
+
+.sidebar.hidden {
+    transform: translateX(-100%); /* Скрытое меню */
+}
+
+// .header {
+//     position: fixed;
+//     top: 0;
+//     left: 0;
+//     width: 100%;
+//     z-index: 1050; /* Хедер выше меню */
+//     transition: top 0.3s ease-in-out;
+// }
+
+/* При изменении хедера */
+.header.scrolled {
+    top: 50px; /* Пример нового положения хедера */
+}
+
+/* Сдвиг меню при изменении хедера */
+.sidebar.header-scrolled {
+    top: 50px; /* Сдвиг меню при изменении хедера */
+}
+
+.sidebar {
+    width: 60px; /* Уменьшенная ширина по умолчанию */
+}
+
+.sidebar:hover {
+    width: 250px; /* Увеличение ширины при наведении */
+}
+@media (max-width: 768px) {
+    .sidebar {
+        transform: translateX(-100%);
+        width: 250px;
+    }
+
+    .sidebar.open {
+        transform: translateX(0);
+    }
+}
+

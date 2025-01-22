@@ -59,6 +59,7 @@ export default function Fighter() {
               {users.map((fighter, index) => (
                 <FighterCard
                   key={index}
+                  id={fighter.id} // Передаем id
                   img={fighter.img}
                   fighter={fighter.username}
                   discipline={fighter.discipline}

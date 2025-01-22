@@ -327,7 +327,34 @@ const updateWeight = async (req, res) => {
   }
 };
 
+const updateUserStats = async (req, res) => {
+  const { userId, ratingPoints = 0, currency = 0 } = req.body;
+
+  try {
+      const result = await pool.query(
+          `UPDATE users 
+           SET rating = COALESCE(rating, 0) + $1, 
+               currency = COALESCE(currency, 0) + $2 
+           WHERE id = $3 
+           RETURNING id, rating, currency`,
+          [ratingPoints, currency, userId]
+      );
+
+      if (result.rows.length === 0) {
+          return res.status(404).json({ message: 'User not found' });
+      }
+
+      res.json({
+          message: 'User stats updated successfully',
+          user: result.rows[0],
+      });
+  } catch (error) {
+      console.error('Error updating user stats:', error);
+      res.status(500).json({ message: 'Server error' });
+  }
+};
+
 
 module.exports = { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getUserData, getWeightHistory, recordWeight,
   getBodyMeasurements, updateBodyMeasurements, getBodyMeasurementsHistory, recordBodyMeasurements, updateWeight,
-  getUserNotifications,markNotificationAsRead};
+  getUserNotifications,markNotificationAsRead, updateUserStats};
