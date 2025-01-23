@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import API from '../../../utils/api';
 
 const CreateActivity = () => {
+    const [gymState, setGymState] = useState(null);
     const [formData, setFormData] = useState({
         title: '',
         description: '',
@@ -13,6 +14,8 @@ const CreateActivity = () => {
         currency_reward: '',
         status: '',
     });
+
+    const [isGymOpen, setIsGymOpen] = useState(false);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -51,11 +54,30 @@ const CreateActivity = () => {
         }
     };
 
-    // if (new Date(formData.end_time) <= new Date(formData.start_time)) {
-    //     alert('End time must be later than start time');
-    //     return;
-    // }
-    
+    const toggleGymState = async () => {
+        try {
+            const newState = !gymState.is_gym_open;
+            const response = await API.post('/activities/toggle-gym', { isOpen: newState });
+            setGymState(response.data.gym);
+            alert(`Зал ${response.data.gym.is_gym_open ? 'открыт' : 'закрыт'}.`);
+        } catch (error) {
+            console.error('Ошибка при переключении состояния зала:', error);
+            alert('Не удалось переключить состояние зала.');
+        }
+    };
+
+    const fetchGymState = async () => {
+        try {
+            const response = await API.get('/activities/gym-state');
+            setGymState(response.data);
+        } catch (error) {
+            console.error('Ошибка при загрузке состояния зала:', error);
+        }
+    };
+
+    useEffect(() => {
+        fetchGymState();
+    }, []);
 
     return (
         <div className="create-activity">
@@ -130,6 +152,13 @@ const CreateActivity = () => {
                 </select>
                 <button type="submit">Create</button>
             </form>
+            <div className="gym-toggle">
+                <h3>Управление залом</h3>
+                <button onClick={toggleGymState}>
+                    {gymState?.is_gym_open ? 'Закрыть зал' : 'Открыть зал'}
+                </button>
+                <p>Зал сейчас: {gymState?.is_gym_open ? 'Открыт' : 'Закрыт'}</p>
+            </div>
         </div>
     );
 };

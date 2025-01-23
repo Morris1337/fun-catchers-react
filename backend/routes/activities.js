@@ -1,7 +1,8 @@
 const express = require('express');
 const { createActivity, getActivities, participateInActivity, confirmParticipation, 
     getStatuses, addStatus, leaveActivity, finalizeActivity, getMonthlyActivityStats,
-    getUserStatistics, joinActivity, getParticipants, getFullStatistics, getStatistics   } = require('../controllers/activitiesController');
+    getUserStatistics, joinActivity, getParticipants, getFullStatistics, getStatistics,
+    toggleGymState, gymVisit, getGymState, getGymActivity   } = require('../controllers/activitiesController');
 const authenticateToken = require('../middleware/authenticateToken');
 const checkRoles = require('../middleware/roleMiddleware');
 
@@ -61,6 +62,11 @@ router.post('/finalize/:activityId', authenticateToken, checkRoles(['admin', 'mo
 router.get('/statistics/monthly', authenticateToken, getMonthlyActivityStats);
 
 router.get('/statistics/full', authenticateToken, getStatistics);
+
+router.post('/gym-visit', authenticateToken, gymVisit);
+router.get('/gym-state', authenticateToken, getGymState);
+router.post('/toggle-gym', authenticateToken, checkRoles(['admin']), toggleGymState);
+router.get('/gym', authenticateToken, getGymActivity);
 
 
 

@@ -9,16 +9,55 @@ const Activities = () => {
     const [participants, setParticipants] = useState([]);
     const [showModal, setShowModal] = useState(false);
     const [selectedActivityId, setSelectedActivityId] = useState(null);
+    const [gymParticipants, setGymParticipants] = useState(0);
+    const [isGymOpen, setIsGymOpen] = useState(false);
+    const [gymActivity, setGymActivity] = useState(null);
+    const [gymState, setGymState] = useState(null);
+    const [isJoined, setIsJoined] = useState(false);
+
+    const getGymState = async () => {
+        try {
+            const response = await API.get('/activities/gym-state');
+            setIsGymOpen(response.data.isOpen);
+        } catch (error) {
+            console.error('Ошибка при получении состояния зала:', error);
+        }
+    };
+    const fetchGymState = async () => {
+        try {
+            const response = await API.get('/activities/gym');
+            setGymState(response.data);
+
+            // Проверяем, присоединился ли текущий пользователь
+            const userId = JSON.parse(atob(localStorage.getItem('accessToken').split('.')[1])).id;
+            const participantsResponse = await API.get(`/activities/participants/${response.data.id}`);
+            const isUserJoined = participantsResponse.data.some((participant) => participant.id === userId);
+            setIsJoined(isUserJoined);
+        } catch (error) {
+            console.error('Ошибка при загрузке состояния зала:', error);
+        }
+    };
+    
+    const fetchGymActivity = async () => {
+        try {
+            const response = await API.get('/activities/gym', {
+                headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+            });
+            setGymActivity(response.data);
+        } catch (error) {
+            console.error('Ошибка при загрузке данных о зале:', error);
+        }
+    };
 
     useEffect(() => {
         socket.onopen = () => {
-            console.log('WebSocket соединение установлено');
+            // console.log('WebSocket соединение установлено');
         };
 
         socket.onmessage = async (event) => {
             const data = JSON.parse(event.data);
             if (data.type === 'activityFinalized') {
-              console.log('Активность завершена:', data.message);
+            //   console.log('Активность завершена:', data.message);
               await fetchActivities(); // Обновляем активности
               const updatedStats = await fetchStatistics(); // Обновляем статистику
               setStatistics(updatedStats);
@@ -34,7 +73,7 @@ const Activities = () => {
           const response = await API.get('/activities/statistics', {
             headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
           });
-          console.log('Статистика обновлена:', response.data);
+        //   console.log('Статистика обновлена:', response.data);
           // Вы можете использовать setStatistics, если нужно сохранить статистику в состоянии
         } catch (error) {
           console.error('Ошибка при загрузке статистики:', error);
@@ -46,7 +85,7 @@ const Activities = () => {
             const response = await API.get('/activities/statistics/monthly', {
                 headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
             });
-            console.log('Monthly stats fetched:', response.data);
+            // console.log('Monthly stats fetched:', response.data);
             // Обновление состояния или вызов функции, которая будет использовать данные
         } catch (error) {
             console.error('Ошибка загрузки статистики по месяцам:', error);
@@ -68,8 +107,13 @@ const Activities = () => {
                     finalizeActivity(activity.id); // Автоматическое завершение
                 }
             });
+
+            // Исключаем Gym из общего списка
+             const filteredActivities = activitiesData.filter(activity => activity.status !== 'gym');
+
     
             setActivities(activitiesData);
+            setActivities(filteredActivities);
         } catch (error) {
             console.error('Ошибка при загрузке активностей:', error);
         }
@@ -90,8 +134,6 @@ const Activities = () => {
             alert(error.response?.data?.message || 'Не удалось загрузить список участников');
         }
     };
-    
-
     useEffect(() => {
         if (selectedActivityId) {
             fetchParticipants(selectedActivityId);
@@ -112,10 +154,21 @@ const Activities = () => {
             });
     
             // Обновляем локальное состояние участников
-            setParticipants((prevParticipants) =>
+            // setActivities(prevActivities => prevActivities.map(activity => {
+            //     if (activity.id === activityId) {
+            //       return {
+            //         ...activity,
+            //         participants: activity.participants.map(participant =>
+            //           participant.id === userId ? { ...participant, attended: isChecked } : participant
+            //         )
+            //       }
+            //     }
+            //     return activity;
+            //   }));
+              setParticipants((prevParticipants) =>
                 prevParticipants.map((participant) =>
                     participant.id === userId
-                        ? { ...participant, attended: isChecked } // Обновляем поле attended
+                        ? { ...participant, attended: isChecked }
                         : participant
                 )
             );
@@ -144,8 +197,6 @@ const Activities = () => {
             alert(`Ошибка: ${message}`);
         }
     };
-    
-    
 
     // Выход из активности
     const leaveActivity = async (activityId) => {
@@ -159,8 +210,7 @@ const Activities = () => {
             console.error('Ошибка при выходе из активности:', error);
             alert(error.response?.data?.message || 'Не удалось выйти из активности');
         }
-    };
-    
+    };  
 
     // Логика подсветки активности
     const getStatusColor = (activity) => {
@@ -175,8 +225,20 @@ const Activities = () => {
         return 'white'; // Обычный статус
     };
 
+    const fetchGymParticipants = async () => {
+        try {
+            const response = await API.get('/activities/participants/gym');
+            setGymParticipants(response.data.length);
+        } catch (error) {
+            console.error('Ошибка при загрузке участников зала:', error);
+        }
+    };
+
     useEffect(() => {
         fetchActivities();
+        fetchGymParticipants();
+        fetchGymActivity();
+        fetchGymState();
     }, []);
 
     // Автоматическое завершение активности
@@ -205,26 +267,26 @@ const Activities = () => {
             await API.post(`/activities/finalize/${activityId}`, {}, {
                 headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
             });
-            console.log(`Активность ${activityId} успешно завершена`);
+            // console.log(`Активность ${activityId} успешно завершена`);
     
             // Обновляем статистику
             fetchStatistics();
             fetchMonthlyStats();
             fetchActivities(); // Обновляем список активностей
         } catch (error) {
-            console.error(`Ошибка при завершении активности ${activityId}:`, error.response?.data?.message || error.message);
+            // console.error(`Ошибка при завершении активности ${activityId}:`, error.response?.data?.message || error.message);
         }
     };
       useEffect(() => {
         const interval = setInterval(() => {
           activities.forEach(activity => {
             if (!activity.isFinalized && new Date(activity.end_time) < new Date()) {
-                console.log(`Активность ${activity.id} уже завершена.`);
+                // console.log(`Активность ${activity.id} уже завершена.`);
                 finalizeActivity(activity.id).then(() => {
                     // Обновляем статистику после завершения активности
                     fetchStatistics();
                     fetchMonthlyStats(); // Если есть отдельная функция для месячной статистики
-                    console.log(`Активность ${activity.id} успешно завершена.`);
+                    // console.log(`Активность ${activity.id} успешно завершена.`);
                   });
             }
           });
@@ -232,24 +294,78 @@ const Activities = () => {
       
         return () => clearInterval(interval);
       }, [activities]);
-            
-    //   socket.onmessage = async (event) => {
-    //     const data = JSON.parse(event.data);
-    //     if (data.type === 'activityFinalized') {
-    //         alert(data.message);
-    //         await fetchActivities(); // Обновляем список активностей
-    //         const updatedStats = await fetchStatistics(); // Обновляем статистику
-    //         setStatistics(updatedStats);
-    //     }
-    // };
-    
+
+      const joinGym = async () => {
+        try {
+            await API.post('/activities/gym-visit');
+            setIsJoined(true);
+            setGymState((prev) => ({
+                ...prev,
+                participants_count: prev.participants_count + 1,
+            }));
+            alert('Вы успешно записаны в зал.');
+        } catch (error) {
+            console.error('Ошибка при записи в зал:', error);
+            alert(error.response?.data?.message || 'Не удалось записаться в зал.');
+        }
+    };
+    const unjoinGym = async () => {
+        try {
+            await API.post('/activities/leave', { activity_id: gymState.id }); 
+            setIsJoined(false);
+            setGymState((prev) => ({
+                ...prev,
+                participants_count: Math.max(prev.participants_count - 1, 0),
+            }));
+            alert('Вы успешно покинули зал.');
+        } catch (error) {
+            console.error('Ошибка при выходе из зала:', error);
+            alert('Произошла ошибка при выходе из зала.');
+        }
+    };
+
     return (
         <div className='activities-conteiner'>
             <h1>Activities</h1>
+            {gymState && (
+                <div
+                    style={{
+                        backgroundColor: isJoined
+                            ? 'green'
+                            : gymState.is_gym_open
+                            ? 'white'
+                            : 'red',
+                        padding: '20px',
+                        borderRadius: '8px',
+                    }}
+                >
+                    <div>
+                    <h2 onClick={() => fetchParticipants(gymState.id)}>Gym</h2>
+
+                    <h3 style={{ color: gymState.is_gym_open ? 'white' : 'red' }}>
+                            {gymState.is_gym_open ? 'Open' : 'Close'}
+                        </h3>
+                    </div>
+                    <p>В зале: {gymState.participants_count}</p>
+                    {isJoined ? (
+                        <button onClick={unjoinGym}>Unjoin</button>
+                    ) : (
+                        <button onClick={joinGym} disabled={!gymState.is_gym_open}>
+                            Join
+                        </button>
+                    )}
+                </div>
+            )}
+            {showModal && (
+            <ParticipantsModal
+                    participants={participants}
+                    onClose={() => setShowModal(false)}
+                />
+            )}
             <ul>
                 {activities.map(activity => (
                     <li key={activity.id} style={{ backgroundColor: getStatusColor(activity) }}>
-                        <h2 onClick={() => fetchParticipants(activity.id)}>{activity.title}</h2>
+                        <h2 onClick={() => fetchParticipants(activity.id)}>{activity.title}</h2>                        
                         <p>{activity.description}</p>
                         <p>{activity.participants_count}/{activity.max_participants || '∞'} joined</p>
                         <p>Start: {new Date(activity.start_time).toLocaleString()}</p>

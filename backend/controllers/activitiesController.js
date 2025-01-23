@@ -168,15 +168,40 @@ const leaveActivity = async (req, res) => {
         }
 
         // Уменьшаем количество участников
-        await pool.query(
+        const updatedParticipants = await pool.query(
             `UPDATE activities 
-             SET participants_count = GREATEST(COALESCE(participants_count, 0) - 1, 0) 
-             WHERE id = $1`,
+             SET participants_count = GREATEST(participants_count - 1, 0) 
+             WHERE id = $1 
+             RETURNING participants_count`,
             [activity_id]
         );
+        // const updatedParticipants = await pool.query(
+        //     `UPDATE activities 
+        //      SET participants_count = GREATEST(participants_count - 1, 0) 
+        //      WHERE id = $1 
+        //      RETURNING participants_count`,
+        //     [activity_id]
+        // );
 
-        res.json({ message: 'Вы успешно покинули активность' });
-    } catch (error) {
+        // Уменьшаем количество участников
+        // await pool.query(
+        //     `UPDATE activities 
+        //      SET participants_count = GREATEST(COALESCE(participants_count, 0) - 1, 0) 
+        //      WHERE id = $1`,
+        //     [activity_id]
+        // );
+        // Уменьшаем количество участников
+        // await pool.query(
+        //     `UPDATE activities SET participants_count = GREATEST(participants_count - 1, 0) WHERE id = $1 RETURNING participants_count`,
+        //     [activity_id]
+        // );
+
+
+        res.json({
+            message: 'Вы успешно покинули активность',
+            participants_count: updatedParticipants.rows[0].participants_count,
+        });
+        } catch (error) {
         console.error('Ошибка при выходе из активности:', error);
         res.status(500).json({ message: 'Внутренняя ошибка сервера', details: error.message });
     }
@@ -416,6 +441,10 @@ const getParticipants = async (req, res) => {
             WHERE ap.activity_id = $1
         `, [activityId]);
 
+        if (!participants.rows.length) {
+            return res.status(404).json({ message: 'Участники не найдены.' });
+        }
+
         // Отправляем только один ответ
         res.json(participants.rows);
     } catch (error) {
@@ -449,12 +478,103 @@ const getActivities = async (req, res) => {
     }
 };
 
+// Переключение состояния зала
+const toggleGymState = async (req, res) => {
+    try {
+        const { isOpen } = req.body;
+        const result = await pool.query(
+            `UPDATE activities SET is_gym_open = $1 WHERE status = 'gym' RETURNING *`,
+            [isOpen]
+        );
+        if (!result.rows.length) {
+            return res.status(404).json({ message: 'Зал не найден.' });
+        }
 
+        res.json({ gym: result.rows[0] });
+    } catch (error) {
+        console.error('Ошибка при переключении состояния зала:', error);
+        res.status(500).json({ message: 'Ошибка при переключении состояния зала.' });
+    }
+};
+
+
+
+// Регистрация посещения зала
+const gymVisit = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const gym = await pool.query(`SELECT * FROM activities WHERE status = 'gym' LIMIT 1`);
+        if (!gym.rows.length) {
+            return res.status(404).json({ message: 'Зал не найден.' });
+        }
+
+        if (!gym.rows[0].is_gym_open) {
+            return res.status(400).json({ message: 'Зал закрыт.' });
+        }
+
+        const alreadyJoined = await pool.query(
+            `SELECT * FROM activity_participants WHERE activity_id = $1 AND user_id = $2`,
+            [gym.rows[0].id, userId]
+        );
+        if (alreadyJoined.rows.length) {
+            return res.status(400).json({ message: 'Вы уже записаны в зал.' });
+        }
+
+        await pool.query(
+            `INSERT INTO activity_participants (activity_id, user_id) VALUES ($1, $2)`,
+            [gym.rows[0].id, userId]
+        );
+        await pool.query(
+            `UPDATE activities SET participants_count = participants_count + 1 WHERE id = $1`,
+            [gym.rows[0].id]
+        );
+        res.json({ message: 'Вы успешно записаны в зал.' });
+    } catch (error) {
+        console.error('Ошибка при записи в зал:', error);
+        res.status(500).json({ message: 'Ошибка сервера.' });
+    }
+};
+
+const getGymState = async (req, res) => {
+    try {
+        const gym = await pool.query(`SELECT * FROM activities WHERE status = 'gym' LIMIT 1`);
+        if (!gym.rows.length) {
+            return res.status(404).json({ message: 'Зал не найден.' });
+        }
+
+        res.json({
+            id: gym.rows[0].id,
+            is_gym_open: gym.rows[0].is_gym_open,
+            participants_count: gym.rows[0].participants_count,
+        });
+    } catch (error) {
+        console.error('Ошибка при получении состояния зала:', error);
+        res.status(500).json({ message: 'Ошибка сервера.' });
+    }
+};
+
+
+
+
+const getGymActivity = async (req, res) => {
+    try {
+        const result = await pool.query(`SELECT * FROM activities WHERE status = 'gym' LIMIT 1`);
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: 'Тренажерный зал не найден.' });
+        }
+        res.json(result.rows[0]);
+    } catch (error) {
+        console.error('Ошибка при получении данных о тренажерном зале:', error);
+        res.status(500).json({ message: 'Ошибка сервера.' });
+    }
+  };
 
 
 
 module.exports = { createActivity, getActivities, participateInActivity, confirmParticipation,
     getUserStatistics, getStatuses, addStatus, leaveActivity, finalizeActivity, getMonthlyActivityStats,
-    getParticipants, getFullStatistics, getStatistics
+    getParticipants, getFullStatistics, getStatistics, toggleGymState, gymVisit,
+    getGymState, getGymActivity
+
  };
  
