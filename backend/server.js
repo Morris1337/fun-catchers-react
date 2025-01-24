@@ -83,10 +83,13 @@ app.use('/api/activities', activitiesRouter);
 
 
 
-// CRON-задача для финализации активностей  
 cron.schedule('*/1 * * * *', async () => {
+  const client = await pool.connect();
   try {
-    const completedActivities = await pool.query(`
+    await client.query('BEGIN');
+
+    // Завершение активностей
+    const completedActivities = await client.query(`
       SELECT a.id, a.title, a.rating_points, a.currency_reward, a.status, ap.user_id
       FROM activities a
       JOIN activity_participants ap ON a.id = ap.activity_id
@@ -101,25 +104,34 @@ cron.schedule('*/1 * * * *', async () => {
         continue;
       }
 
-      try {
-        await pool.query(`
-          UPDATE users 
-          SET rating = rating + $1,
-              currency = currency + $2,
-              ${status}_count = COALESCE(${status}_count, 0) + 1
-          WHERE id = $3
-        `, [activity.rating_points, activity.currency_reward, activity.user_id]);
+      await client.query(`
+        UPDATE users 
+        SET rating = rating + $1,
+            currency = currency + $2,
+            ${status}_count = COALESCE(${status}_count, 0) + 1
+        WHERE id = $3
+      `, [activity.rating_points, activity.currency_reward, activity.user_id]);
 
-        console.log(`Пользователь ${activity.user_id} обновлен для активности ${activity.id}.`);
-      } catch (error) {
-        console.error(`Ошибка обновления пользователя ${activity.user_id}:`, error);
-      }
-
-      await pool.query(`UPDATE activities SET is_finalized = TRUE WHERE id = $1`, [activity.id]);
-      console.log(`Активность ${activity.id} завершена.`);
+      await client.query(`UPDATE activities SET is_finalized = TRUE WHERE id = $1`, [activity.id]);
     }
+
+    // Удаление старых активностей
+    const deletedActivities = await client.query(`
+      DELETE FROM activities
+      WHERE end_time IS NOT NULL
+        AND end_time < (NOW() AT TIME ZONE 'UTC' - INTERVAL '7d')
+        AND (status IS NULL OR status != 'gym')
+      RETURNING id, title, end_time;
+    `);
+    console.log(`Удалено активностей:`, deletedActivities.rows);
+    
+
+    await client.query('COMMIT');
   } catch (error) {
+    await client.query('ROLLBACK');
     console.error('Ошибка в CRON-задаче:', error);
+  } finally {
+    client.release();
   }
 });
 

@@ -25,28 +25,6 @@ const createActivity = async (req, res) => {
     }
 };
 
-
-// Получить все активности
-// const getParticipants = async (req, res) => {
-//     const { activityId } = req.params;
-
-//     try {
-//         const result = await pool.query(`
-//             SELECT u.id, u.username, u.role, u.profile_picture, ap.confirmed
-//             FROM activity_participants ap
-//             JOIN users u ON ap.user_id = u.id
-//             WHERE ap.activity_id = $1
-//         `, [activityId]);
-
-//         res.json(result.rows);
-//     } catch (error) {
-//         console.error('Error fetching participants:', error);
-//         res.status(500).json({ message: 'Server error' });
-//     }
-// };
-
-
-
 const getUserStatistics = async (req, res) => {
     const userId = req.user.id;
 
@@ -146,6 +124,7 @@ const confirmParticipation = async (req, res) => {
     }
 };
 
+
 const leaveActivity = async (req, res) => {
     const { activity_id } = req.body;
     const userId = req.user.id;
@@ -175,28 +154,6 @@ const leaveActivity = async (req, res) => {
              RETURNING participants_count`,
             [activity_id]
         );
-        // const updatedParticipants = await pool.query(
-        //     `UPDATE activities 
-        //      SET participants_count = GREATEST(participants_count - 1, 0) 
-        //      WHERE id = $1 
-        //      RETURNING participants_count`,
-        //     [activity_id]
-        // );
-
-        // Уменьшаем количество участников
-        // await pool.query(
-        //     `UPDATE activities 
-        //      SET participants_count = GREATEST(COALESCE(participants_count, 0) - 1, 0) 
-        //      WHERE id = $1`,
-        //     [activity_id]
-        // );
-        // Уменьшаем количество участников
-        // await pool.query(
-        //     `UPDATE activities SET participants_count = GREATEST(participants_count - 1, 0) WHERE id = $1 RETURNING participants_count`,
-        //     [activity_id]
-        // );
-
-
         res.json({
             message: 'Вы успешно покинули активность',
             participants_count: updatedParticipants.rows[0].participants_count,
@@ -569,12 +526,33 @@ const getGymActivity = async (req, res) => {
     }
   };
 
+  const deleteOldActivities = async (req, res) => {
+    try {
+        const result = await pool.query(`
+            DELETE FROM activities
+            WHERE end_time IS NOT NULL
+              AND end_time < NOW() - INTERVAL '7 days'
+              AND (status IS NULL OR status != 'gym')
+            RETURNING id, title, end_time;
+        `);
+        res.json({
+            message: `Удалено старых активностей: ${result.rowCount}`,
+            deletedActivities: result.rows,
+        });
+    } catch (error) {
+        console.error('Ошибка при удалении старых активностей:', error);
+        res.status(500).json({ message: 'Ошибка сервера при удалении старых активностей' });
+    }
+};
+
+
+
 
 
 module.exports = { createActivity, getActivities, participateInActivity, confirmParticipation,
     getUserStatistics, getStatuses, addStatus, leaveActivity, finalizeActivity, getMonthlyActivityStats,
     getParticipants, getFullStatistics, getStatistics, toggleGymState, gymVisit,
-    getGymState, getGymActivity
+    getGymState, getGymActivity, deleteOldActivities
 
  };
  
