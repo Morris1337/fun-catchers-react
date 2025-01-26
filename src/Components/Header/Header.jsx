@@ -2,6 +2,7 @@ import React, {useState, useEffect} from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import FcLogo from './Logo-design_FunCatchers_2020_Agness_black-removebg-preview.png'
 import './header.scss'
+import API from '../../utils/api'
 import menu from './list.svg'
 import Acc from './accountLog.svg'
 import AccIn from './accountIn.svg'
@@ -14,6 +15,9 @@ export default function () {
     const [openSports, setOpenSports] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isAuthenticated, setIsAuthenticated] = useState(false); // Состояние аутентификации
+    const [gymState, setGymState] = useState(null);
+    const [isJoined, setIsJoined] = useState(false);
+    
 
     const navigate = useNavigate();
     const location = useLocation();
@@ -23,6 +27,21 @@ export default function () {
     const toggleSports = () => setOpenSports(!openSports);
     const openModal = () => setIsModalOpen(true);
     const closeModal = () => setIsModalOpen(false);
+
+    const fetchGymState = async () => {
+      try {
+          const response = await API.get('/activities/gym');
+          setGymState(response.data);
+
+          // Проверяем, присоединился ли текущий пользователь
+          const userId = JSON.parse(atob(localStorage.getItem('accessToken').split('.')[1])).id;
+          const participantsResponse = await API.get(`/activities/participants/${response.data.id}`);
+          const isUserJoined = participantsResponse.data.some((participant) => participant.id === userId);
+          setIsJoined(isUserJoined);
+      } catch (error) {
+          console.error('Ошибка при загрузке состояния зала:', error);
+      }
+  };
 
     useEffect(() => {
       // Проверяем, есть ли токен в localStorage
@@ -50,6 +69,7 @@ export default function () {
     };
 
     useEffect(() => {
+      fetchGymState();
       const handleScroll = () => {
         if (window.scrollY > 35) {
           setIsScrolled(true);
@@ -91,7 +111,7 @@ export default function () {
                 </div>
             </div>
             <div className='peaple-in-gym'>
-              <h3>Peaple in gym</h3>
+              <h3>Peaple in gym: {gymState?.participants_count || 0}</h3>
             </div>
             <div className='right-block'>
                 <div className='menu-block'>

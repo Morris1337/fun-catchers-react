@@ -152,19 +152,6 @@ const Activities = () => {
                 userId,
                 attended: isChecked, // Состояние чекбокса
             });
-    
-            // Обновляем локальное состояние участников
-            // setActivities(prevActivities => prevActivities.map(activity => {
-            //     if (activity.id === activityId) {
-            //       return {
-            //         ...activity,
-            //         participants: activity.participants.map(participant =>
-            //           participant.id === userId ? { ...participant, attended: isChecked } : participant
-            //         )
-            //       }
-            //     }
-            //     return activity;
-            //   }));
               setParticipants((prevParticipants) =>
                 prevParticipants.map((participant) =>
                     participant.id === userId
