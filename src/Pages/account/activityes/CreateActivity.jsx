@@ -27,11 +27,16 @@ const CreateActivity = () => {
         try {
             const preparedData = {
                 ...formData,
+                start_time: new Date(formData.start_time).toISOString(),
+                end_time: new Date(formData.end_time).toISOString(),
+                // start_time: formData.start_time, // Оставляем как есть
+                // end_time: formData.end_time,     // Оставляем как есть
                 max_participants: Number(formData.max_participants),
                 rating_points: Number(formData.rating_points),
                 currency_reward: Number(formData.currency_reward),
                 status: formData.status.toLowerCase(),
             };
+            console.log('Prepared Data:', preparedData); // Добавляем вывод в консоль
     
             const response = await API.post('/activities/create', preparedData, {
                 headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },

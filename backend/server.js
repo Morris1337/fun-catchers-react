@@ -4,7 +4,6 @@ const http = require('http'); // Добавляем HTTP-сервер
 
 
 const cron = require('node-cron');
-const cors = require('cors');
 const userRoutes = require('./routes/users');
 const postRoutes = require('./routes/posts'); // Импорт маршрута для постов
 const authenticateToken = require('./middleware/authenticateToken');
@@ -16,7 +15,24 @@ const app = express();
 app.use('/uploads', express.static('uploads'));
 
 // Разрешаем CORS для фронтенда
-app.use(cors({ origin: '*' })); // URL фронтенда
+const cors = require('cors');
+
+const allowedOrigins = ['http://localhost:3000', 'https://funcatchers.lv', 'https://fc-server.zapto.org'];
+
+app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (allowedOrigins.includes(origin)) {
+        res.header("Access-Control-Allow-Origin", origin);
+        res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+        res.header("Access-Control-Allow-Headers", "Authorization, Content-Type");
+        res.header("Access-Control-Allow-Credentials", "true");
+    }
+    if (req.method === 'OPTIONS') {
+        return res.sendStatus(200);
+    }
+    next();
+});
+
 
 // Позволяем Express парсить JSON-тело запросов
 app.use(express.json());

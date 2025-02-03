@@ -10,10 +10,6 @@ export default function ParticipantsModal({ activityId, participants, onClose, u
             console.error('Ошибка при обновлении статуса участия:', error);
         }
     };
-    
-    
-    
-
     return (
         <div className="modal-overlay">
             <div className="modal-content">
@@ -25,7 +21,7 @@ export default function ParticipantsModal({ activityId, participants, onClose, u
                             className="participant-avatar"
                             src={
                             participant.profile_picture
-                                ? `http://localhost:3001${participant.profile_picture}`
+                                ? `https://fc-server.zapto.org/${participant.profile_picture}`
                                 : '/static/default-avatar.png'
                             }
                             alt="Profile"

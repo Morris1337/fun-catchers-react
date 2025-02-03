@@ -12,6 +12,9 @@
   
   ul {
     padding: 0;
+    h2{
+      color: black;
+    }
   }
   
   li span {
@@ -30,6 +33,12 @@
         li{
             width: 500px;
         }
+        @media screen and (max-width:420px) {
+          width: 380px;
+          li{
+            width: 300px;
+          }
+        }
     }
   }
 
@@ -44,6 +53,9 @@
             height: 30px;
             border-radius: 10px;
         }
+    }
+    @media screen and (max-width:420px) {
+      width: 380px;
     }
   }
   

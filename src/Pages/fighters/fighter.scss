@@ -53,6 +53,9 @@
     width: auto;
     flex-wrap: wrap;/* Позволяет элементам переходить на новую строку, если они не помещаются */
     gap: 20px;
+    @media screen and (max-width:420px) {
+        display: grid;
+    }
 }
 
 .fighter-card{

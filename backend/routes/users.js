@@ -38,7 +38,7 @@ router.post(
     body('username').notEmpty().withMessage('Username is required'),
     body('password').notEmpty().withMessage('Password is required'),
   ],
-  (req, res) => {
+  async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
       return res.status(400).json({ errors: errors.array() });
@@ -63,34 +63,6 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage });
 
-// Маршрут для загрузки аватарки
-// router.post('/upload-avatar', authenticateToken, upload.single('avatar'), async (req, res) => {
-//   try {
-//       const userId = req.user.id; // Убедитесь, что `req.user` корректно заполнен
-//       if (!userId) {
-//           return res.status(401).json({ message: 'Пользователь не авторизован' });
-//       }
-
-//       const avatarUrl = `/uploads/avatars/${req.file.filename}`;
-
-//       // Удаление старой аватарки
-//       const user = await pool.query('SELECT profile_picture FROM users WHERE id = $1', [userId]);
-//       if (user.rows[0]?.profile_picture) {
-//           const oldAvatarPath = path.join(__dirname, '..', user.rows[0].profile_picture);
-//           if (fs.existsSync(oldAvatarPath)) {
-//               fs.unlinkSync(oldAvatarPath);
-//           }
-//       }
-
-//       // Обновление ссылки на новую аватарку
-//       await pool.query('UPDATE users SET profile_picture = $1 WHERE id = $2', [avatarUrl, userId]);
-
-//       res.json({ message: 'Аватарка успешно загружена', avatarUrl });
-//   } catch (error) {
-//       console.error('Ошибка при загрузке аватарки:', error);
-//       res.status(500).json({ message: 'Ошибка при загрузке аватарки' });
-//   }
-// });
 router.post('/upload-avatar', authenticateToken, upload.single('avatar'), async (req, res) => {
   try {
       const userId = req.user.id;
@@ -182,10 +154,12 @@ router.post('/notifications/read', authenticateToken, markNotificationAsRead);
 
 router.post('/update-stats', authenticateToken, updateUserStats);
 
+
+
 // router.post('/create', authenticateToken, authorizeRole(['admin', 'coach']), createActivity);
 
 
-// router.post('/update-weight', updateWeight);
+router.post('/update-weight', updateWeight);
 
 
 module.exports = router;

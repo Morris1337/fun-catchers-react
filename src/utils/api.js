@@ -2,16 +2,24 @@ import axios from 'axios';
 
 // Создаём экземпляр axios с базовым URL
 const API = axios.create({
-  baseURL: 'http://localhost:3001/api', // Укажите ваш базовый URL для API
+  baseURL: 'https://fc-server.zapto.org/api/',
+  withCredentials: true,
+  headers: { 'Content-Type': 'application/json' }
 });
 
 // Перехватчик запросов: добавление токена
 API.interceptors.request.use(
   async (config) => {
     const token = localStorage.getItem('accessToken');
+    console.log('📢 Используемый токен в API:', token);
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+      console.log('✅ Отправляемый токен:', config.headers.Authorization);
+    } else {
+      console.error('❌ Ошибка: `accessToken` отсутствует в localStorage!');
     }
+    console.log('Отправляемый токен:', config.headers.Authorization);
+
     return config;
   },
   (error) => Promise.reject(error)
@@ -27,26 +35,27 @@ API.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
       try {
-        // Обновляем токен с помощью refresh token
-        const refreshToken = localStorage.getItem('refreshToken');
-        const response = await axios.post('http://localhost:3001/api/users/refresh-token', {
-          token: refreshToken,
-        });
-
-        const newAccessToken = response.data.accessToken;
-        localStorage.setItem('accessToken', newAccessToken);
-
-        // Обновляем заголовок авторизации и повторяем запрос
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-        return API(originalRequest);
+          const refreshToken = localStorage.getItem('refreshToken');
+          if (!refreshToken) {
+              throw new Error("Отсутствует refreshToken");
+          }
+  
+          const response = await API.post('/users/refresh-token', { token: refreshToken });
+          const { accessToken } = response.data;
+  
+          localStorage.setItem('accessToken', accessToken);
+          originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+          return API(originalRequest);
       } catch (err) {
-        console.error('Ошибка при обновлении токена:', err);
-        // Если не удалось обновить токен, перенаправляем на страницу входа
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-        window.location.href = '/login'; // Перенаправление на страницу входа
+          console.error('Ошибка при обновлении токена:', err);
+          
+          // Редиректить только если отсутствует refreshToken
+          if (!localStorage.getItem('refreshToken')) {
+              // window.location.href = '/login';
+              console.warn('No refresh token found'); 
+          }
       }
-    }
+  }
 
     return Promise.reject(error); // Возвращаем ошибку, если она не связана с авторизацией
   }
@@ -55,18 +64,20 @@ API.interceptors.response.use(
 // Функция обновления токена
 const refreshToken = async () => {
   try {
-      const refreshToken = localStorage.getItem('refreshToken');
-      const response = await axios.post('http://localhost:3001/api/refresh', { token: refreshToken });
-      const { accessToken } = response.data;
+    const token = localStorage.getItem('refreshToken');
+    const response = await API.post('/users/refresh-token', 
+      { token }, { headers: { 'Authorization': `Bearer ${token}` } });
 
-      // Сохраняем новый токен
-      localStorage.setItem('accessToken', accessToken);
-      return accessToken;
+    const { accessToken } = response.data;
+    localStorage.setItem('accessToken', accessToken);
+    return accessToken;
   } catch (err) {
-      console.error('Ошибка при обновлении токена:', err);
-      return null;
+    console.error('Ошибка при обновлении токена:  ', err);
+    return null;
   }
 };
+
+
 
 
 // Экспортируем настроенный экземпляр axios

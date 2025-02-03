@@ -29,7 +29,7 @@ function App() {
           
           {/* Main как контейнер для страниц */}
           <Route path='/main' element={<Main />} />
-          <Route path='/fighter' element={<Fighter />} />
+          {/* <Route path='/fighter' element={<Fighter />} /> */}
           <Route path='/map' element={<Map />} />
           <Route path='/rate' element={<Rate />} />
           <Route path='/login' element={<Login />} />
@@ -43,6 +43,7 @@ function App() {
             <Route path="activities" element={<Activities />} />
             <Route path="adminPanel" element={<AdminPanel />} />
             <Route path='createActivity' element={<CreateActivity/>}/>
+            <Route path='fighter' element={<Fighter />} />
           </Route>
         </Routes>
         <Footer />

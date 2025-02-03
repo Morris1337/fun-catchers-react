@@ -23,14 +23,15 @@ const authenticateToken = (req, res, next) => {
 };
 
 router.post('/', authenticateToken, async (req, res) => {
-    const { title, content, imageUrl } = req.body;
+    const { title, content } = req.body;
     const userId = req.user.id; // Получение ID пользователя из токена
+    const imageUrl = req.body.imageUrl || null; // Устанавливаем NULL, если изображения нет
     console.log('Received data:', { userId, title, content, imageUrl });
 
     try {
         const newPost = await pool.query(
             `INSERT INTO userPostProfile (user_id, title, content, image_url) 
-            VALUES ($1, $2, $3, $4) RETURNING *`,
+             VALUES ($1, $2, $3, COALESCE($4, NULL)) RETURNING *`,
             [userId, title, content, imageUrl]
         );
         res.status(201).json(newPost.rows[0]);
@@ -78,31 +79,36 @@ const upload = multer({ storage });
 // Маршрут для загрузки изображений
 router.post('/upload', authenticateToken, upload.single('image'), async (req, res) => {
     try {
-        if (!req.file) {
-            console.log('No file received');
-            return res.status(400).json({ error: 'No file uploaded' });
+        const { title, content } = req.body; // Получаем title и content
+        const userId = req.user.id; // Получаем user_id из токена
+
+        console.log('Полученные данные:', { userId, title, content, file: req.file });
+
+        // Проверяем, приходят ли title и content
+        if (!title || !content) {
+            return res.status(400).json({ error: 'Title and content are required.' });
         }
 
-        const fileBuffer = req.file.buffer; // Извлекаем содержимое файла как Buffer
-        const { title, content } = req.body; // Извлекаем данные из тела запроса
-        const userId = req.user.id; // ID пользователя из токена
+        const fileBuffer = req.file ? req.file.buffer : null; // Сохраняем файл или null
 
-        console.log('Uploading file:', req.file.originalname);
-        console.log('File buffer length:', fileBuffer.length); // Лог размера файла
+        // Проверяем, есть ли файл, если нет — просто создаём запись без него
+        const query = fileBuffer
+        ? `INSERT INTO userPostProfile (user_id, title, content, file_data) VALUES ($1, $2, $3, $4) RETURNING *`
+        : `INSERT INTO userPostProfile (user_id, title, content) VALUES ($1, $2, $3) RETURNING *`;
 
-        // Сохраняем файл и данные в базе данных
-        const result = await pool.query(
-            `INSERT INTO userPostProfile (user_id, title, content, file_data) 
-             VALUES ($1, $2, $3, $4) RETURNING *`,
-            [userId, title, content, fileBuffer]
-        );
+        const params = fileBuffer ? [userId, title, content, fileBuffer] : [userId, title, content];
 
-        res.status(201).json(result.rows[0]); // Возвращаем успешный результат
+        const result = await pool.query(query, params);
+
+        res.status(201).json(result.rows[0]); // Отправляем обратно созданный пост
     } catch (err) {
-        console.error('Error saving file:', err.message);
-        res.status(500).json({ error: 'Ошибка при сохранении файла' });
+        console.error('Ошибка сохранения поста:', err.message);
+        res.status(500).json({ error: 'Ошибка при сохранении поста.' });
     }
 });
+
+
+
 
 
 router.get('/file/:id', async (req, res) => {

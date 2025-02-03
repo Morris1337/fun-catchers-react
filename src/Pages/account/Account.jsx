@@ -3,8 +3,13 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import './account.scss';
 
 export default function Account() {
+    const [isOpen, setIsOpen] = useState(false);
     const navigate = useNavigate();
     const [userRole, setUserRole] = useState('');
+
+    const handleToggle = () => {
+        setIsOpen(!isOpen);
+    };
 
     useEffect(() => {
       const role = localStorage.getItem('role');
@@ -24,7 +29,9 @@ export default function Account() {
 
     return (
         <div className="container-account">
-            <div className="block-profile-menu">
+            <button className='button-account-menu' onClick={handleToggle}>{isOpen ? 'close' : 'open'}</button>
+            {isOpen &&(
+                <div className="block-profile-menu">
                 <ul>
                 <li onClick={() => {
                     const userId = localStorage.getItem('userId');
@@ -44,10 +51,11 @@ export default function Account() {
 
                     <li onClick={() => navigate(`/account/Activities`)}>Activities</li>
                     <li onClick={() => navigate(`/account/settings`)}>Settings</li>
-                    <li onClick={() => navigate(`/fighter`)}>Klubu biedri</li>
+                    <li onClick={() => navigate(`/account/fighter`)}>Klubu biedri</li>
                     <li onClick={handleLogout} style={{ color: 'red' }}>Logout</li>
                 </ul>
             </div>
+            )}
             <div className="block-profile-content">
                 <Outlet />
             </div>

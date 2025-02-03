@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import API from '../../../utils/api';
-import '../profile/profile.scss'
+import '../profile/profile.scss';
 
 export default function Publikacija() {
     const [title, setTitle] = useState('');
@@ -12,11 +12,23 @@ export default function Publikacija() {
 
         try {
             const token = localStorage.getItem('accessToken');
-
             const formData = new FormData();
-            formData.append('image', image); // Файл
-            formData.append('title', title); // Заголовок
-            formData.append('content', content); // Текст
+
+            // Добавляем title и content всегда
+            formData.append('title', title);
+            formData.append('content', content);
+
+            // Добавляем изображение только если оно выбрано
+            if (image) {
+                formData.append('image', image);
+            } else {
+                formData.append('image', new Blob()); // Отправляем пустой Blob, чтобы избежать 400 ошибки
+            }
+
+            console.log('Отправляемые данные:');
+            for (let pair of formData.entries()) {
+                console.log(`${pair[0]}: ${pair[1]}`);
+            }
 
             const response = await API.post('/posts/upload', formData, {
                 headers: {
@@ -26,8 +38,7 @@ export default function Publikacija() {
             });
 
             console.log('Post created:', response.data);
-            // Перезагрузка страницы после успешной отправки
-        window.location.reload();
+            window.location.reload();
         } catch (err) {
             console.error('Error creating post:', err);
         }
@@ -42,8 +53,9 @@ export default function Publikacija() {
                         type="file"
                         onChange={(e) => {
                             if (e.target.files && e.target.files[0]) {
-                                setImage(e.target.files[0]);
+                                setImage(e.target.files[0]); // Если выбрали файл, загружаем
                             } else {
+                                setImage(null); // Если файл не выбран, передаём null
                                 console.error('No file selected');
                             }
                         }}

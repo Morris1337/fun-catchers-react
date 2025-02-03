@@ -210,6 +210,9 @@ const getWeightHistory = async (req, res) => {
 
 const recordWeight = async (req, res) => {
   const { userId, weight } = req.body;
+  if (!userId) {
+      return res.status(400).json({ message: 'User ID is required' });
+  }
   try {
       await pool.query(
           'INSERT INTO weight_history (user_id, weight) VALUES ($1, $2)',
@@ -221,6 +224,7 @@ const recordWeight = async (req, res) => {
       res.status(500).json({ message: 'Ошибка сервера' });
   }
 };
+
 
 // Получение истории замеров
 const getBodyMeasurements = async (req, res) => {

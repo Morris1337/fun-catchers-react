@@ -1,10 +1,4 @@
-/* Общие стили */
-// body {
-//     margin: 0;
-//     font-family: Arial, sans-serif;
-//     background-color: #f0f4f8;
-//     color: #333;
-//   }
+
   
   .profile-container {
     width: 90%;
@@ -13,17 +7,13 @@
     border-radius: 10px;
     box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
     overflow: hidden;
+    @media screen and (max-width:420px){
+      width: 100%;
+    }
+    h1{color: black;}
+
   }
-  
-  /* Шапка */
-//   .header {
-//     display: flex;
-//     justify-content: space-between;
-//     align-items: center;
-//     padding: 20px;
-//     background-color: #007bff;
-//     color: white;
-//   }
+
   
   .update-btn {
     background-color: #0056b3;
@@ -32,12 +22,24 @@
     padding: 10px 20px;
     border-radius: 5px;
     cursor: pointer;
-  }
+    transition: background-color 0.3s;
+
+    &:hover {
+        background-color: #004494;
+    }
+
+    &:active {
+        background-color: #003366;
+    }
+}
   
   /* Основной блок */
   .main-content {
     display: flex;
     padding: 20px;
+    @media screen and (max-width:420px) {
+      display: grid;
+    }
   }
   
   .left-panel {
@@ -47,6 +49,9 @@
       display: grid;
       justify-content: center;
       justify-items: center;
+    }
+    @media screen and (max-width:420px){
+      text-align: left;
     }
   }
   
@@ -61,6 +66,9 @@
     h2{
         color: black;
         margin: 10px 0;
+        @media screen and (max-width:420px){
+          display: block;
+        }
     }
     .user-info-birth{
         display: flex;
@@ -86,6 +94,10 @@
     overflow-x: auto; /* Включает горизонтальную прокрутку */
     padding: 10px;
     box-sizing: border-box;
+    @media screen and (max-width:420px) {
+      // width: 380px;
+      display: contents;
+    }
 }
 .chart-container {
   min-width: 600px; /* Минимальная ширина для диаграммы */
@@ -165,6 +177,26 @@
         padding: 5px;
         border-radius: 5px;
         border: solid black 1px;
+      }
+    }
+    @media screen and (max-width:420px) {
+      max-width: 380px;
+      form{
+        div{
+          // margin: 0;
+          display: grid;
+          width: 200px;
+          label{
+            // margin-left: 10px;
+          }
+          input{
+            margin: 0;
+            width: 200px;
+          }
+          textarea{
+            width: 200px;
+          }
+        }
       }
     }
   }

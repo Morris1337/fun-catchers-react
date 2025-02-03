@@ -1,5 +1,32 @@
 .container-account{
-    display: flex;
+    .button-account-menu {
+        position: fixed;
+        z-index: 1000;
+        display: block;
+        background-color: #004700a1; // Основной цвет кнопки
+        color: white; // Цвет текста
+        border: none; // Убираем границу
+        padding: 10px 20px; // Внутренние отступы
+        margin: 10px 0; // Внешние отступы
+        font-size: 16px; // Размер шрифта
+        cursor: pointer; // Курсор при наведении
+        border-radius: 5px; // Закругленные углы
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); // Тень
+
+        &:hover {
+            background-color: #003b00; // Цвет кнопки при наведении
+        }
+
+        &:active {
+            background-color: #002a00; // Цвет кнопки при нажатии
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); // Тень при нажатии
+        }
+
+        &:focus {
+            outline: none; // Убираем обводку при фокусе
+            box-shadow: 0 0 0 3px rgba(0, 71, 0, 0.5); // Обводка при фокусе
+        }
+    }
     .block-profile-menu{
         // margin-top: -50px;
         width: 150px;
@@ -21,6 +48,11 @@
         display: contents;
         // width: 1200px;
         align-items: center;
+    }
+    @media screen and (max-width: 420px) {
+        .button-account-menu{
+            margin-top: 50%;
+        }
     }
 }
 

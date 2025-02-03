@@ -17,7 +17,15 @@ const Login = ({ closeModal }) => {
       localStorage.setItem('userId', response.data.id);
       // localStorage.setItem('accessToken', response.data.token);
       localStorage.setItem('refreshToken', response.data.refreshToken);
-      localStorage.setItem('accessToken', token);
+      console.log("Ответ от сервера:", response.data);
+
+      if (response.data.token) {
+          localStorage.setItem("accessToken", response.data.token);
+          console.log("✅ Токен сохранён:", localStorage.getItem("accessToken"));
+      } else {
+          console.error("❌ Ошибка: токен не передан сервером!");
+      }
+    
       localStorage.setItem('role', role); // <-- Здесь сохраняется роль
       // localStorage.setItem('userId', userId);
 

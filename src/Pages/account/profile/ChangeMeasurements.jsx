@@ -14,22 +14,36 @@ export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsH
         weight: "",
         body_measurements: [], // Значение по умолчанию как пустой массив
       });
+
+      const refreshToken = async () => {
+        try {
+            const response = await API.post('/users/refresh-token');
+            localStorage.setItem('accessToken', response.data.accessToken);
+            return response.data.accessToken;
+        } catch (error) {
+            console.error('Ошибка обновления токена', error);
+            return null;
+        }
+    };
     
-      useEffect(() => {
-        const fetchProfile = async () => {
+    useEffect(() => {
+      const fetchProfile = async () => {
           try {
-            const response = await API.get("/users/profile");
-            setProfileData((prev) => ({
-              ...prev,
-              ...response.data,
-              body_measurements: response.data.body_measurements || [], // Гарантируем, что массив существует
-            }));
+              const response = await API.get("/users/profile");
+              console.log("📥 Загруженные данные профиля:", response.data); // Логируем загруженные данные
+              setProfileData((prev) => ({
+                  ...prev,
+                  ...response.data,
+                  id: response.data.id || null,  // Убедимся, что ID устанавливается
+                  body_measurements: response.data.body_measurements || [],
+              }));
           } catch (error) {
-            console.error("Ошибка при загрузке профиля:", error);
+              console.error("Ошибка при загрузке профиля:", error);
           }
-        };
-        fetchProfile();
-      }, []);
+      };
+      fetchProfile();
+  }, []);
+  
     
       const handleChange = (e) => {
         const { name, value } = e.target;
@@ -56,21 +70,38 @@ export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsH
 
       const saveWeight = async () => {
         try {
-            await API.put("/users/profile", profileData);
-      
-            if (profileData.weight) {
-              await API.post("/users/record-weight", {
-                userId: profileData.id,
-                weight: profileData.weight,
-              });
+            console.log("📤 Отправляем данные:", profileData);
+    
+            if (!profileData.id) {
+                console.error("❌ Ошибка: отсутствует userId");
+                alert("Ошибка: пользователь не загружен");
+                return;
             }
-
+    
+            await API.put("/users/profile", profileData);
+            console.log("✅ Профиль успешно обновлен!");
+    
+            if (profileData.weight) {
+                console.log("📥 Запрос на запись веса:", {
+                    userId: profileData.id,
+                    weight: profileData.weight,
+                });
+    
+                const weightResponse = await API.post("/users/record-weight", {
+                    userId: profileData.id,
+                    weight: profileData.weight,
+                });
+    
+                console.log("✅ Вес успешно записан:", weightResponse.data);
+            }
+    
             alert("Вес успешно сохранен!");
         } catch (error) {
-            console.error("Ошибка при сохранении веса:", error);
+            console.error("Ошибка при сохранении веса:", error.stack);
             alert("Не удалось сохранить вес.");
         }
     };
+    
 
     const saveMeasurements = async () => {
         try {
@@ -93,7 +124,10 @@ export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsH
     };
     
       const saveChanges = async () => {
+        console.log("🔑 Текущий accessToken:", localStorage.getItem("accessToken"));
         try {
+          console.log("🔑 Текущий accessToken:", localStorage.getItem("accessToken"));
+
           await API.put("/users/profile", profileData);
     
           if (profileData.weight) {

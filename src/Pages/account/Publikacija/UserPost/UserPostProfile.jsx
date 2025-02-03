@@ -9,7 +9,7 @@ export default function UserPostProfile({ userId }) {
         const fetchPosts = async () => {
             try {
                 const token = localStorage.getItem('accessToken');
-                const response = await API.get(`http://localhost:3001/api/posts?userId=${userId}`, {
+                const response = await API.get(`/posts?userId=${userId}`, {
                     headers: {
                         Authorization: `Bearer ${token}`,
                     },
@@ -30,7 +30,7 @@ export default function UserPostProfile({ userId }) {
     
         try {
             const token = localStorage.getItem('accessToken');
-            await API.delete(`http://localhost:3001/api/posts/${postId}`, {
+            await API.delete(`/posts/${postId}`, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },
@@ -51,14 +51,12 @@ export default function UserPostProfile({ userId }) {
                     <div>
                         <h3>{post.title}</h3>
                         <p>{new Date(post.created_at).toLocaleDateString()}</p>
-                        {post.image_data ? (
+                        {post.image_data && (
                             <img 
                                 src={`data:image/jpeg;base64,${post.image_data}`} 
                                 alt={post.title} 
                                 style={{ width: '300px', height: 'auto' }} 
                             />
-                        ) : (
-                            <p>No image available</p>
                         )}
                     </div>
                     <p>{post.content}</p>

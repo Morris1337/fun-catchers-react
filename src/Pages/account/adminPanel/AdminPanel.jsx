@@ -23,7 +23,7 @@ const AdminPanel = () => {
 
     const fetchUsers = async () => {
         try {
-            const response = await fetch('http://localhost:3001/api/users/', {
+            const response = await fetch('https://fc-server.zapto.org/api/users/', {
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
                 },
@@ -57,7 +57,7 @@ const AdminPanel = () => {
         }
 
         try {
-            const response = await fetch('http://localhost:3001/api/users/update-stats', {
+            const response = await fetch('https://fc-server.zapto.org/api/users/update-stats', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

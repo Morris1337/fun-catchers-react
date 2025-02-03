@@ -261,7 +261,7 @@ return (
         <div className="left-panel">
           <div className="avatar-image">
             <img
-              src={profileData.profile_picture ? `http://localhost:3001${profileData.profile_picture}` : '/static/default-avatar.png'}
+              src={profileData.profile_picture ? `https://fc-server.zapto.org/${profileData.profile_picture}` : '/static/default-avatar.png'}
               alt="User Profile"
               className="profile-img"
             />

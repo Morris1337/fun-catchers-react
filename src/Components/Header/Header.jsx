@@ -111,7 +111,7 @@ export default function () {
                 </div>
             </div>
             <div className='peaple-in-gym'>
-              <h3>Peaple in gym: {gymState?.participants_count || 0}</h3>
+              <h3>Gym: {gymState?.participants_count || 0}</h3>
             </div>
             <div className='right-block'>
                 <div className='menu-block'>

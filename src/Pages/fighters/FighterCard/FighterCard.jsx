@@ -42,7 +42,7 @@ export default function FighterCard({ img, fighter, category, discipline, activi
     >
       <div className="fighter-img">
         <img
-          src={profileData?.profile_picture ? `http://localhost:3001${profileData.profile_picture}` : '/static/default-avatar.png'}
+          src={profileData?.profile_picture ? `https://fc-server.zapto.org/${profileData.profile_picture}` : '/static/default-avatar.png'}
           alt="User Profile"
           className="profile-img"
         />      
@@ -55,7 +55,7 @@ export default function FighterCard({ img, fighter, category, discipline, activi
           {/* Информация о спортсмене */}
           <div className="fighter-img">
             <img
-              src={profileData?.profile_picture ? `http://localhost:3001${profileData.profile_picture}` : '/static/default-avatar.png'}
+              src={profileData?.profile_picture ? `https://fc-server.zapto.org${profileData.profile_picture}` : '/static/default-avatar.png'}
               alt="User Profile"
               className="profile-img"
             />     
