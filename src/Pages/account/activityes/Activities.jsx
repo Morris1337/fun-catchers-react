@@ -14,6 +14,7 @@ const Activities = () => {
     const [gymActivity, setGymActivity] = useState(null);
     const [gymState, setGymState] = useState(null);
     const [isJoined, setIsJoined] = useState(false);
+    const [activeTab, setActiveTab] = useState('upcoming'); // По умолчанию "Предстоящие"
 
     const getGymState = async () => {
         try {
@@ -212,6 +213,12 @@ const Activities = () => {
         return 'white'; // Обычный статус
     };
 
+    const formatDateHeader = (date) => {
+        const days = ['Svētdiena', 'Pirmdiena', 'Otrdiena', 'Trešdiena', 'Ceturtdiena', 'Piektdiena', 'Sestdiena'];
+        const dayOfWeek = days[date.getDay()];
+        return `${dayOfWeek}, ${date.toLocaleDateString()}`;
+    };
+
     const fetchGymParticipants = async () => {
         try {
             const response = await API.get('/activities/participants/gym');
@@ -310,12 +317,42 @@ const Activities = () => {
             alert('Произошла ошибка при выходе из зала.');
         }
     };
+    
+    const groupedActivities = activities.reduce((acc, activity) => {
+        const date = new Date(activity.start_time).toDateString();
+        if (!acc[date]) acc[date] = [];
+        acc[date].push(activity);
+        return acc;
+    }, {});
+
+    // Фильтрация активностей по вкладке
+    const filteredActivities = () => {
+        const now = new Date();
+        let filtered = [];
+
+        if (activeTab === 'upcoming') {
+            // Предстоящие активности
+            filtered = activities.filter(activity => new Date(activity.end_time) > now);
+        } else if (activeTab === 'myActivities') {
+            // Мои активности
+            filtered = activities.filter(activity => activity.userJoined);
+        } else if (activeTab === 'completed') {
+            // Завершенные активности
+            filtered = activities.filter(activity => new Date(activity.end_time) <= now);
+        }
+
+        // Сортировка по времени начала (ближайшие сверху)
+        return filtered.sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
+    };
+    
 
     return (
         <div className='activities-conteiner'>
-            <h1>Activities</h1>
+            <h1>Aktivitātes</h1>
+            {/* Меню переключения разделов */}
             {gymState && (
                 <div
+                    className='gym-block'
                     style={{
                         backgroundColor: isJoined
                             ? 'green'
@@ -333,12 +370,12 @@ const Activities = () => {
                             {gymState.is_gym_open ? 'Open' : 'Close'}
                         </h3>
                     </div>
-                    <p>В зале: {gymState.participants_count}</p>
+                    <p>Zāle: {gymState.participants_count}</p>
                     {isJoined ? (
-                        <button onClick={unjoinGym}>Unjoin</button>
+                        <button onClick={unjoinGym}>Atcelt dalību</button>
                     ) : (
                         <button onClick={joinGym} disabled={!gymState.is_gym_open}>
-                            Join
+                            Pievienoties
                         </button>
                     )}
                 </div>
@@ -349,24 +386,52 @@ const Activities = () => {
                     onClose={() => setShowModal(false)}
                 />
             )}
-            <ul>
-                {activities.map(activity => (
-                    <li key={activity.id} style={{ backgroundColor: getStatusColor(activity) }}>
-                        <h2 onClick={() => fetchParticipants(activity.id)}>{activity.title}</h2>                        
-                        <p>{activity.description}</p>
-                        <p>{activity.participants_count}/{activity.max_participants || '∞'} joined</p>
-                        <p>Start: {new Date(activity.start_time).toLocaleString()}</p>
-                        <p>End: {new Date(activity.end_time).toLocaleString()}</p>
-                        {activity.userJoined ? (
-                        <button onClick={() => leaveActivity(activity.id)}>Unjoin</button>
+            <div className="tabs">
+                <button className={activeTab === 'upcoming' ? 'active' : ''} onClick={() => setActiveTab('upcoming')}>Gaidāmās</button>
+                <button className={activeTab === 'myActivities' ? 'active' : ''} onClick={() => setActiveTab('myActivities')}>Manas aktivitātes</button>
+                <button className={activeTab === 'completed' ? 'active' : ''} onClick={() => setActiveTab('completed')}>Pabeigtās</button>
+            </div>
+            {/* Список активностей с заголовками дат */}
+            {/* Список активностей */}
+            {/* Список активностей с заголовками дат */}
+{/* Список активностей с разделением по дням */}
+{Object.entries(
+    filteredActivities().reduce((acc, activity) => {
+        const date = new Date(activity.start_time).toDateString();
+        if (!acc[date]) acc[date] = [];
+        acc[date].push(activity);
+        return acc;
+    }, {})
+).map(([date, activitiesForDate]) => (
+    <div key={date}>
+        <h2 className='Activities-day'>{formatDateHeader(new Date(date))}</h2>
+        <ul>
+            {activitiesForDate.map(activity => (
+                <div key={activity.id} style={{ backgroundColor: getStatusColor(activity), margin: '10px', padding: '10px', borderRadius: '5px' }}>
+                    <h2 onClick={() => fetchParticipants(activity.id)}>{activity.title}</h2>
+                    <div>
+                        <p>Reitings: {activity.rating_points}</p>
+                        <p>Funs: {activity.currency_reward}</p>
+                    </div>
+                    <p>{activity.description}</p>
+                    <p>{activity.participants_count}/{activity.max_participants || '∞'} Pievienots</p>
+                    <p>Sākums: {new Date(activity.start_time).toLocaleString()}</p>
+                    <p>Beigums: {new Date(activity.end_time).toLocaleString()}</p>
+                    {activity.userJoined ? (
+                        <button onClick={() => leaveActivity(activity.id)}>Atcelt dalību</button>
                     ) : (
                         <button onClick={() => joinActivity(activity.id)} disabled={activity.participants_count >= activity.max_participants}>
-                            Join
+                            Pievienoties
                         </button>
                     )}
-                    </li>
-                ))}
-            </ul>
+                </div>
+            ))}
+        </ul>
+    </div>
+))}
+
+
+
             {showModal && (
                 <ParticipantsModal
                     activityId={selectedActivityId} // Передаём корректный ID

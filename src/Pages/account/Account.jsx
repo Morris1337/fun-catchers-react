@@ -41,18 +41,18 @@ export default function Account() {
                         alert('User ID not found. Please log in again.');
                         navigate('/login');
                     }
-                }}>Profile</li>
-                    {['admin', 'coach', 'moderator'].includes(userRole) && (
-                        <li onClick={() => navigate(`/account/createActivity`)}>Create Activity</li>
+                }}>Profils</li>
+                    {['superadmin', 'admin', 'coach', 'moderator'].includes(userRole) && (
+                        <li onClick={() => navigate(`/account/createActivity`)}>Izveidot aktivitāti</li>
                     )}
-                    {userRole === 'admin' && (
-                        <li onClick={() => navigate(`/account/AdminPanel`)}>Admin Panel</li>
+                    {['superadmin', 'admin'].includes(userRole) && (
+                        <li onClick={() => navigate(`/account/AdminPanel`)}>Admin panelis</li>
                     )}
 
-                    <li onClick={() => navigate(`/account/Activities`)}>Activities</li>
-                    <li onClick={() => navigate(`/account/settings`)}>Settings</li>
+                    <li onClick={() => navigate(`/account/Activities`)}>Aktivitātes</li>
+                    <li onClick={() => navigate(`/account/settings`)}>Iestatījumi</li>
                     <li onClick={() => navigate(`/account/fighter`)}>Klubu biedri</li>
-                    <li onClick={handleLogout} style={{ color: 'red' }}>Logout</li>
+                    <li onClick={handleLogout} style={{ color: 'red' }}>Iziet</li>
                 </ul>
             </div>
             )}

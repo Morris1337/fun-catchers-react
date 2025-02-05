@@ -48,7 +48,7 @@ export default function Publikacija() {
         <div className="profile-publikacija-container">
             <form onSubmit={handleSubmit} className=''>
                 <div>
-                    <label htmlFor="image">Image</label>
+                    <label htmlFor="image">Attēls</label>
                     <input
                         type="file"
                         onChange={(e) => {
@@ -60,7 +60,7 @@ export default function Publikacija() {
                             }
                         }}
                     />
-                    <label htmlFor="title">Title</label>
+                    <label htmlFor="title">Virsraksts</label>
                     <input
                         type="text"
                         value={title}
@@ -74,7 +74,7 @@ export default function Publikacija() {
                         onChange={(e) => setContent(e.target.value)}
                     ></textarea>
                 </div>
-                <button type="submit">Publish</button>
+                <button type="submit">Publicēt</button>
             </form>
         </div>
     );

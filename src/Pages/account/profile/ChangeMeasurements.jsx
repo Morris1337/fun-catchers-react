@@ -163,14 +163,14 @@ export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsH
     return (
       <div className="modal-overlay" onClick={closeModal}>
         <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-          <label>Введите новый вес:</label>
+          <label>Ievadiet jauno svaru:</label>
           <input
             type="text"
             name="weight"
             value={profileData.weight}
             onChange={handleChange}
           />
-          <button onClick={saveWeight}>Обновить вес</button>
+          <button onClick={saveWeight}>Atjaunot svaru</button>
       {/* </div> */}
       <h4>Mērījumi</h4>
       <div>
@@ -288,7 +288,7 @@ export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsH
                     onChange={(e) => handleMeasurementsChange(e, "Hip volume Right")} required />
                 </div>
                 <div>
-                    <label htmlFor="">Teļu tilpums</label>
+                    <label htmlFor="">ikru apjoms</label>
                     <input 
                     type="number" 
                     name="Caviar volume Left" placeholder="Caviar volume Left" onChange={(e) => handleMeasurementsChange(e, "Caviar volume Left")} required />
@@ -296,9 +296,9 @@ export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsH
                     type="number" 
                     name="Caviar volume Right" placeholder="Caviar volume Right" onChange={(e) => handleMeasurementsChange(e, "Caviar volume Right")} required />
                 </div>
-            <button onClick={saveMeasurements}>Сохранить Засеры</button>
+            <button onClick={saveMeasurements}>Saglabāt mērījumus</button>
             {/* Кнопка для сохранения всех данных */}
-            <button onClick={saveChanges}>Сохранить все</button>
+            <button onClick={saveChanges}>Saglabāt visu</button>
       </div>
     </div>
   );

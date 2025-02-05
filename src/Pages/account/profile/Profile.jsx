@@ -254,7 +254,7 @@ return (
       </div> */}
 
       <header className="header">
-        <h1>USER PROFILE</h1>
+        <h1>Lietotāja profils</h1>
       </header>
 
       <div className="main-content">
@@ -266,7 +266,7 @@ return (
               className="profile-img"
             />
             <button onClick={() => document.getElementById('avatarUpload').click()} className="upload-avatar-button">
-                Изменить аватар
+            Mainīt avataru
             </button>
             <input
                 type="file"
@@ -277,17 +277,17 @@ return (
             />
           </div>
           <div>
-            <h3>Рейтинг: {profileData.rating}</h3>
-            <h3>Валюта: {profileData.currency} Funs</h3>
+            <h3>Reitings: {profileData.rating}</h3>
+            <h3>Funs: {profileData.currency} </h3>
           </div>
           <div className="user-info">
             <h2>{profileData.username}</h2>
-            <p>Имя: {profileData.first_name} {profileData.last_name}</p>
-            <p>Дата рождения: {moment(profileData.birth_date).format('DD/MM/YYYY')}</p>
-            <p>Talr:{profileData.phone}</p>
+            <p>Vārds: {profileData.first_name} {profileData.last_name}</p>
+            <p>Dzimšanas datums: {moment(profileData.birth_date).format('DD/MM/YYYY')}</p>
+            <p>Tālrunis:{profileData.phone}</p>
             <p>Mācību/darba vieta:{profileData.macibu_darba_vieta}</p>
-            <p>Dzimumс:{profileData.gender}</p>
-            <p>Weight: {profileData.weight}</p>
+            <p>Dzimums:{profileData.gender}</p>
+            <p>Svars: {profileData.weight}</p>
             <div>
                 <button onClick={senModalUpdate}>Atjaunināt</button>
                 <Modal isOpen={openModalUpdate}>
@@ -296,9 +296,9 @@ return (
                     updateBodyMeasurementsHistory={fetchBodyMeasurementsHistory}
                   />
                 </Modal>
-                <button onClick={openModal}>Статистика</button>
+                <button onClick={openModal}>Statistika</button>
                 <Modal isOpen={isModalOpen} onRequestClose={closeModal}>
-                    <h2>История веса</h2>
+                    <h2>Svara vēsture</h2>
                     <Line
                       data={{
                         labels: weightHistory.map(item => new Date(item.recorded_at).toLocaleDateString()),
@@ -313,7 +313,7 @@ return (
                       }}
                     />
 
-                    <h2>Замеры тела</h2>
+                    <h2>Ķermeņa mērījumi</h2>
                     <Line
                       data={{
                         datasets: Object.values(chartDatasets),
@@ -343,10 +343,10 @@ return (
                       }}
                     />
 
-                    <button onClick={closeModal}>Закрыть</button>
+                    <button onClick={closeModal}>Aizvērt</button>
                 </Modal>
             </div>
-            <p>Noarbibas: {profileData.nodarbibas}</p>
+            <p>Nodarbības: {profileData.nodarbibas}</p>
             <p>ID: {id}</p>
             <p></p>
           </div>
@@ -354,20 +354,20 @@ return (
 
         <div className="right-panel">
         <div className="stats-section">
-          <h3>Statistics</h3>
+          <h3>Statistika</h3>
           {statistics ? (
                 <ul>
-                    <li>Trainings: {statistics.trainings_count || 0}</li>
-                    <li>Competitions: {statistics.competitions_count || 0}</li>
-                    <li>Events: {statistics.events_count || 0}</li>
+                    <li>Treniņi: {statistics.trainings_count || 0}</li>
+                    <li>Sacensības: {statistics.competitions_count || 0}</li>
+                    <li>Pasākumi: {statistics.events_count || 0}</li>
                 </ul>
             ) : (
-                <p>Loading...</p>
+                <p>Ielādē...</p>
             )}
         </div>
 
         <div className="charts-section">
-            <h3>Monthly Activity Statistics</h3>
+            <h3>Mēneša aktivitāšu statistika</h3>
                 {monthlyStats && monthlyStats.length > 0 ? (
                     <Bar
                     data={{
@@ -403,7 +403,7 @@ return (
                 />
                       
                 ) : (
-                    <p>Нет данных для отображения.</p>
+                    <p>Nav datu parādīšanai.</p>
                 )}
             </div>
           <Publikacija />

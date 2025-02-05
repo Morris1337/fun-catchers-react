@@ -171,7 +171,7 @@ export default function Settings() {
           value={profileData.gender}
           onChange={handleChange}
         >
-          <option value="">Выберите пол</option>
+          <option value="">Izvēlieties dzimumu</option>
           <option value="Virietis">Virietis</option>
           <option value="Sieviete">Sieviete</option>
         </select>
@@ -194,7 +194,7 @@ export default function Settings() {
                   {option}
                 </label>
               ))}
-              <button onClick={() => setIsModalOpen(false)}>Закрыть</button>
+              <button onClick={() => setIsModalOpen(false)}>Aizvērt</button>
             </div>
           </div>
         )}
@@ -207,7 +207,7 @@ export default function Settings() {
           value={profileData.weight}
           onChange={handleChange}
         /> */}
-        <label>Сохранить новый вес:</label>
+        <label>Saglabāt jauno svaru:</label>
         <input
             type="text"
             name="weight"
@@ -332,7 +332,7 @@ export default function Settings() {
                     onChange={(e) => handleMeasurementsChange(e, "Hip volume Right")} required />
                 </div>
                 <div>
-                    <label htmlFor="">Teļu tilpums</label>
+                    <label htmlFor="">ikru apjoms</label>
                     <input 
                     type="number" 
                     name="Caviar volume Left" placeholder="Caviar volume Left" onChange={(e) => handleMeasurementsChange(e, "Caviar volume Left")} required />
@@ -340,7 +340,7 @@ export default function Settings() {
                     type="number" 
                     name="Caviar volume Right" placeholder="Caviar volume Right" onChange={(e) => handleMeasurementsChange(e, "Caviar volume Right")} required />
                 </div>
-      <button onClick={saveChanges}>Сохранить изменения</button>
+      <button onClick={saveChanges}>Saglabāt izmaiņas</button>
     </div>
   );
 }

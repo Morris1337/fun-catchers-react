@@ -8,14 +8,20 @@ const Register = () => {
         username: '',
         email: '',
         password: '',
+        first_name: '',
+        last_name: '',
+        phone: '',
         birth_date: '',
+        gender: '',
         weight: '',
-        body_measurements: [], // Инициализируем как массив
-        nodarbibas: [], // Добавлено поле nodarbibas
+        macibu_darba_vieta: '',
+        body_measurements: [],
+        nodarbibas: [],
+        profile_picture: null,
     });
 
       const [isModalOpen, setIsModalOpen] = useState(false); // Состояние модального окна
-      const options = ['Kick-boxing', 'Boxing', 'Taekwondo'];
+      const options = ['Kick-boxing', 'Boxing', 'Taekwondo', 'Fitness', 'Gym'];
 
 
       // Обработка изменения чекбоксов
@@ -33,8 +39,17 @@ const Register = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        const formDataToSend = new FormData();
+        Object.keys(formData).forEach((key) => {
+            if (key === 'profile_picture' && formData.profile_picture) {
+                formDataToSend.append('profile_picture', formData.profile_picture);
+            } else {
+                formDataToSend.append(key, JSON.stringify(formData[key]));
+            }
+        });
+
         try {
-            const response = await API.post('/api/users/register', formData);
+            const response = await API.post('/users/register', formData);
             console.log(response.data);
             alert('Registration successful!');
         } catch (err) {
@@ -63,7 +78,7 @@ const Register = () => {
         <div>
             <h2>Register</h2>
             <form className="settings-container" onSubmit={handleSubmit}> 
-                 <div>
+                 {/* <div>
                     <label htmlFor="profile_picture">Загрузить аватарку</label>
                     <input
                         type="file"
@@ -71,10 +86,10 @@ const Register = () => {
                         accept="image/*"
                         onChange={(e) => setFormData({ ...formData, profile_picture: e.target.files[0] })}
                     />
-                </div>
+                </div> */}
 
                 <div>
-                    <label htmlFor="">Username</label>
+                    <label htmlFor="">Lietotājvārds</label>
                     <input type="text" name="username" placeholder="Username" onChange={handleChange} required />
                 </div>
                 <div>
@@ -83,38 +98,38 @@ const Register = () => {
                 </div>
                 <div>
                     <label htmlFor="">Talrunis</label>
-                    <input type="text" />
+                    <input type="text" name="phone" onChange={handleChange}/>
                 </div>
                 <div>
-                    <label htmlFor="">Vards</label>
-                    <input type="text" />
+                    <label htmlFor="">Vārds</label>
+                    <input type="text" name="first_name" onChange={handleChange}/>
                 </div>
                 <div>
-                    <label htmlFor="">Uzvards</label>
-                    <input type="text" />
+                    <label htmlFor="">Uzvārds</label>
+                    <input type="text" name="last_name" onChange={handleChange}/>
                 </div>
                 <div>
-                    <label htmlFor="">Parols</label>
+                    <label htmlFor="">Parole</label>
                     <input type="password" name="password" placeholder="Password" onChange={handleChange} required />
                 </div>
                 <div>
-                    <label htmlFor="">Dzimšanās datums</label>
+                    <label htmlFor="">Dzimšanas datums</label>
                     <input type="date" name="birth_date" onChange={handleChange} required />
                 </div>
                 <div>
                     <label htmlFor="">Dzimums</label>
                     <select name="gender" value={formData.gender} onChange={handleChange}>
-                    <option value="">Выберите пол</option>
+                    <option value="">Izvēlieties dzimumu</option>
                         <option value="Virietis">Virietis</option>
                         <option value="Sieviete">Sieviete</option>
                     </select>
                 </div>
                 <div>
-                    <label htmlFor="">Mācību/darba vieta</label>
-                    <input type="text" />
+                    <label htmlFor="">Mācību/Darba vieta</label>
+                    <input type="text" name="macibu_darba_vieta" onChange={handleChange}/>
                 </div>
                 <div>
-                    <label htmlFor="">nodarbibas</label>
+                    <label htmlFor="">Nodarbības</label>
                     <button onClick={() => setIsModalOpen(true)}>Izvēlēties</button>
                         {isModalOpen && (
                         <div className="modal">
@@ -131,7 +146,7 @@ const Register = () => {
                                 {option}
                                 </label>
                             ))}
-                            <button onClick={() => setIsModalOpen(false)}>Закрыть</button>
+                            <button onClick={() => setIsModalOpen(false)}>Aizvērt</button>
                             </div>
                         </div>
                         )}
@@ -179,7 +194,7 @@ const Register = () => {
                     <input type="number" name="Hip volume Right" placeholder="Hip volume Right" onChange={(e) => handleMeasurementsChange(e, "Hip volume Right")} required />
                 </div>
                 <div>
-                    <label htmlFor="">Teļu tilpums</label>
+                    <label htmlFor="">ikru apjoms</label>
                     <input type="number" name="Caviar volume Left" placeholder="Caviar volume Left" onChange={(e) => handleMeasurementsChange(e, "Caviar volume Left")} required />
                     <input type="number" name="Caviar volume Right" placeholder="Caviar volume Right" onChange={(e) => handleMeasurementsChange(e, "Caviar volume Right")} required />
                 </div>

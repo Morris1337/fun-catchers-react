@@ -46,14 +46,15 @@ export default function Fighter() {
     <div className="fighter-category-container">
       {!authenticated ? (
         <div>
-          <p>Для доступа к информации необходимо авторизоваться.</p>
+          <p>Lai piekļūtu informācijai, ir jāielogojas
+          .</p>
         </div>
       ) : (
         <div>
-          <h2>Список зарегистрированных пользователей</h2>
+          <h2>Reģistrēto lietotāju saraksts</h2>
           {error && <p style={{ color: 'red' }}>{error}</p>}
           {users.length === 0 ? (
-            <p>Нет зарегистрированных пользователей.</p>
+            <p>Nav reģistrētu lietotāju.</p>
           ) : (
             <div className="fighter-card-block">
               {users.map((fighter, index) => (

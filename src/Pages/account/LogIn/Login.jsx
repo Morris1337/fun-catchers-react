@@ -40,10 +40,10 @@ const Login = ({ closeModal }) => {
   return (
     <div className="modal-overlay" onClick={closeModal}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-        <h2>Вход в аккаунт</h2>
+        <h2>Ieeja kontā</h2>
         <form onSubmit={handleLogin}>
           <div>
-            <label>Логин</label>
+            <label>Lietotājvārds</label>
             <input
               type="text"
               placeholder="Введите логин"
@@ -53,7 +53,7 @@ const Login = ({ closeModal }) => {
             />
           </div>
           <div>
-            <label>Пароль</label>
+            <label>Parole</label>
             <input
               type="password"
               placeholder="Введите пароль"
@@ -62,10 +62,10 @@ const Login = ({ closeModal }) => {
               required
             />
           </div>
-          <button type="submit">Войти</button>
+          <button type="submit">Ielogoties</button>
         </form>
         <p>
-          Нет аккаунта?{" "}
+        Nav konta?{" "}
           <button
             onClick={() => {
               if (closeModal) closeModal(); // Закрываем модальное окно
@@ -73,7 +73,7 @@ const Login = ({ closeModal }) => {
             }}
             style={{ color: 'blue', border: 'none', background: 'none', cursor: 'pointer' }}
           >
-            Зарегистрироваться
+            Reģistrēties
           </button>
         </p>
       </div>

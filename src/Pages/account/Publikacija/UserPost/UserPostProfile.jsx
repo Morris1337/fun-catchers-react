@@ -60,7 +60,7 @@ export default function UserPostProfile({ userId }) {
                         )}
                     </div>
                     <p>{post.content}</p>
-                    <button onClick={() => handleDelete(post.id)}>Удалить</button>
+                    <button onClick={() => handleDelete(post.id)}>Dzest</button>
                 </div>
             ))}
         </div>

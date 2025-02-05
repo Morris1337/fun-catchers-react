@@ -210,9 +210,6 @@ const getWeightHistory = async (req, res) => {
 
 const recordWeight = async (req, res) => {
   const { userId, weight } = req.body;
-  if (!userId) {
-      return res.status(400).json({ message: 'User ID is required' });
-  }
   try {
       await pool.query(
           'INSERT INTO weight_history (user_id, weight) VALUES ($1, $2)',
@@ -224,7 +221,6 @@ const recordWeight = async (req, res) => {
       res.status(500).json({ message: 'Ошибка сервера' });
   }
 };
-
 
 // Получение истории замеров
 const getBodyMeasurements = async (req, res) => {
@@ -358,7 +354,53 @@ const updateUserStats = async (req, res) => {
   }
 };
 
+const updateUserRole = async (req, res) => {
+  const { userId, newRole } = req.body;
+  const requesterRole = req.user.role; // Роль пользователя, который делает запрос
+
+  if (!userId || !newRole) {
+      return res.status(400).json({ message: 'User ID and new role are required' });
+  }
+
+  try {
+      // Проверяем, если текущий пользователь не admin или superadmin, он не может менять роли
+      if (requesterRole !== 'admin' && requesterRole !== 'superadmin') {
+          return res.status(403).json({ message: 'You do not have permission to change roles' });
+      }
+
+      // Если админ пытается понизить себя, запрещаем это
+      const currentUser = await pool.query('SELECT role FROM users WHERE id = $1', [userId]);
+      if (currentUser.rows.length === 0) {
+          return res.status(404).json({ message: 'User not found' });
+      }
+
+      if (currentUser.rows[0].role === 'admin' && requesterRole !== 'superadmin') {
+          return res.status(403).json({ message: 'Only superadmin can demote an admin' });
+      }
+      // 🔴 Добавляем логирование перед выполнением запроса к базе данных
+      console.log(`Обновление роли пользователя ID=${userId} на ${newRole}`);
+
+      // Обновляем роль пользователя
+      const result = await pool.query(
+          'UPDATE users SET role = $1 WHERE id = $2 RETURNING id, username, role',
+          [newRole, userId]
+      );
+      // 🔴 Логируем результат
+      console.log(`Результат обновления:`, result.rows);
+
+      // 🔴 Принудительный выход пользователя (сброс токена)
+      // await pool.query('UPDATE users SET token = NULL WHERE id = $1', [userId]);
+
+      res.json({
+          message: 'User role updated successfully',
+          user: result.rows[0],
+      });
+  } catch (error) {
+      console.error('Error updating user role:', error);
+      res.status(500).json({ message: 'Server error' });
+  }
+};
 
 module.exports = { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getUserData, getWeightHistory, recordWeight,
   getBodyMeasurements, updateBodyMeasurements, getBodyMeasurementsHistory, recordBodyMeasurements, updateWeight,
-  getUserNotifications,markNotificationAsRead, updateUserStats};
+  getUserNotifications,markNotificationAsRead, updateUserStats, updateUserRole};

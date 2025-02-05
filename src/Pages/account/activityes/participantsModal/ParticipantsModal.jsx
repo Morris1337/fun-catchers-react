@@ -13,7 +13,7 @@ export default function ParticipantsModal({ activityId, participants, onClose, u
     return (
         <div className="modal-overlay">
             <div className="modal-content">
-                <h3>Участники</h3>
+                <h3>Dalībnieki</h3>
                     <ul>
                     {participants.map((participant) => (
                         <li key={participant.id} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -29,7 +29,7 @@ export default function ParticipantsModal({ activityId, participants, onClose, u
                         <span>{participant.username}</span>
                         <span>{participant.role}</span>
                         {/* Отображение чекбокса для администраторов */}
-                            {['admin', 'moderator', 'coach'].includes(userRole) && (
+                            {['superadmin', 'admin', 'moderator', 'coach'].includes(userRole) && (
                                 <input
                                     type="checkbox"
                                     checked={participant.attended || false} // Отображение значения из API
@@ -41,7 +41,7 @@ export default function ParticipantsModal({ activityId, participants, onClose, u
                         </li>
                     ))}
                     </ul>
-                <button onClick={onClose}>Закрыть</button>
+                <button onClick={onClose}>Aizvērt</button>
             </div>
         </div>
     );

@@ -6,10 +6,11 @@ const path = require('path');
 // const { authorizeRole } = require('../middleware/roleMiddleware')
 const { body, validationResult } = require('express-validator');
 const authenticateToken = require('../middleware/authenticateToken');
+const { checkRoles } = require('../middleware/roleMiddleware');
 const { registerUser, loginUser, refreshToken } = require('../controllers/authController');
 const { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getWeightHistory, recordWeight,
   getBodyMeasurements, updateBodyMeasurements, getBodyMeasurementsHistory, recordBodyMeasurements,
-  getUserNotifications,markNotificationAsRead, updateUserStats} = require('../controllers/userController');
+  getUserNotifications,markNotificationAsRead, updateUserStats, updateUserRole, updateWeight} = require('../controllers/userController');
 
 
 const router = express.Router();
@@ -154,7 +155,11 @@ router.post('/notifications/read', authenticateToken, markNotificationAsRead);
 
 router.post('/update-stats', authenticateToken, updateUserStats);
 
-
+// router.post('/update-role', authenticateToken, checkRoles(['admin']), updateUserRole);
+router.post('/update-role', authenticateToken, (req, res, next) => {
+  console.log(`🔹 Запрос на смену роли от ${req.user?.id}`);
+  next();
+}, updateUserRole);
 
 // router.post('/create', authenticateToken, authorizeRole(['admin', 'coach']), createActivity);
 

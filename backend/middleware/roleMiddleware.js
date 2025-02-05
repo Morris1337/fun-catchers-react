@@ -10,8 +10,14 @@ const checkRoles = (allowedRoles) => {
 
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
+      // ✅ Если супер-админ, пропускаем без проверки
+      if (decoded.role === 'superadmin') {
+        req.user = decoded;
+        return next();
+      }
+
       // Проверка, входит ли роль пользователя в разрешенные
-      if (!allowedRoles.includes(decoded.role) && decoded.role !== 'superadmin') {
+      if (!allowedRoles.includes(decoded.role)) {
         return res.status(403).json({ message: 'Access denied' });
       }
 
@@ -23,4 +29,4 @@ const checkRoles = (allowedRoles) => {
   };
 };
 
-module.exports = checkRoles;
+module.exports = { checkRoles };

@@ -7,6 +7,7 @@ const AdminPanel = () => {
     const [statuses, setStatuses] = useState([]);
     const [users, setUsers] = useState([]);
     const [selectedUser, setSelectedUser] = useState(null);
+    const [selectedRole, setSelectedRole] = useState('');
     const [rating, setRating] = useState(0);
     const [currency, setCurrency] = useState(0);
 
@@ -29,6 +30,7 @@ const AdminPanel = () => {
                 },
             });
             const data = await response.json();
+            console.log('Loaded users:', data); // Логируем полученные данные
             setUsers(data); // Сохраняем полученные данные
         } catch (error) {
             console.error('Ошибка загрузки пользователей:', error);
@@ -43,6 +45,25 @@ const AdminPanel = () => {
             fetchStatuses();
         } catch (error) {
             console.error('Error adding status:', error);
+        }
+    };
+    const handleRoleChange = async () => {
+        if (!selectedUser || !selectedRole) {
+            return alert('Выберите пользователя и роль');
+        }
+
+        try {
+            const response = await axios.post(
+                'https://fc-server.zapto.org/api/users/update-role',
+                { userId: selectedUser, newRole: selectedRole },
+                {
+                    headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+                }
+            );
+            alert(response.data.message);
+            fetchUsers();
+        } catch (error) {
+            console.error('Ошибка обновления роли пользователя:', error);
         }
     };
 
@@ -79,7 +100,7 @@ const AdminPanel = () => {
     return (
         <div className='conteiner-admin-panel'>
             <div>
-                <h1>Admin Panel</h1>
+                <h1>Administrācijas panelis</h1>
                 <h2>Statuses</h2>
                 <ul>
                     {statuses.map(status => <li key={status}>{status}</li>)}
@@ -108,6 +129,16 @@ const AdminPanel = () => {
                         ))}
                     </select>
                 </div>
+                <div>
+                    <label>Выберите новую роль:</label>
+                    <select onChange={(e) => setSelectedRole(e.target.value)}>
+                        <option value="">--Выберите роль--</option>
+                        <option value="admin">Админ</option>
+                        <option value="coach">Тренер</option>
+                        <option value="user">Пользователь</option>
+                    </select>
+                </div>
+                <button onClick={handleRoleChange}>Сменить роль</button>
                 <div>
                     <label htmlFor="ratingInput">Rating Points</label>
                     <input

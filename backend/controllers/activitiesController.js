@@ -8,7 +8,7 @@ const createActivity = async (req, res) => {
     try {
         const role = req.user.role;
 
-        if (!['admin', 'coach', 'moderator'].includes(role)) {
+        if (!['admin', 'coach', 'moderator', 'superadmin'].includes(role)) {
             return res.status(403).json({ message: 'Permission denied' });
         }
 

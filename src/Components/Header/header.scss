@@ -175,6 +175,17 @@
                     display: none;
                 }
             }
+            .account-logo-mobile{
+                cursor: pointer;
+                display: flex;
+                justify-content: center;
+                padding: 10px;
+                img{
+                    background-color: white;
+                    border-radius: 5px;
+                    width: 20px;
+                }
+            }
         }
     }
 }

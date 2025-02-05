@@ -140,7 +140,7 @@ export default function () {
                         <li onClick={() => handleNavigation("contact")}>Kontakti</li>
                     </ul>
                     <ul className={`menu-mobile ${isMenuOpen ? 'open': ''}`}>
-                        <div onClick={handleAccountClick} style={{ cursor: 'pointer' }}>
+                        <div onClick={handleAccountClick} className='account-logo-mobile' style={{ cursor: 'pointer' }}>
                           <Link><img src={isAuthenticated ? AccIn : Acc} alt="" /></Link>
                         </div>
                         <li onClick={closeAllMenus}><Link to={'/'}>Sakums</Link></li>
