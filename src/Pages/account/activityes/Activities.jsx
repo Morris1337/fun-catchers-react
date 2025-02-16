@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import ParticipantsModal from './participantsModal/ParticipantsModal';
 import API from '../../../utils/api';
+import imgGym from './img/GYM.jpg';
+import imgGym1 from './img/GYM1.jpg'
+
 const socket = new WebSocket('ws://localhost:3001');
 
 const Activities = () => {
@@ -354,27 +357,39 @@ const Activities = () => {
                 <div
                     className='gym-block'
                     style={{
+                        background: `
+                            linear-gradient(
+                                rgba(${isJoined ? "0,128,0,0.6" : gymState.is_gym_open ? "255,255,255,0.6" : "255,0,0,0.6"}),
+                                rgba(${isJoined ? "0,128,0,0.6" : gymState.is_gym_open ? "255,255,255,0.6" : "255,0,0,0.6"})
+                            ),
+                            url(${imgGym1})
+                        `,
+                        // backgroundSize: "contain",
+                        backgroundSize: "cover",
+                        backgroundPosition: "center",
+                        // backgroundRepeat: "no-repeat",
                         backgroundColor: isJoined
-                            ? 'green'
+                            ? "linear-gradient(rgba(0, 128, 0, 0.6), rgba(0, 128, 0, 0.6)), url(${imgGym})"
                             : gymState.is_gym_open
-                            ? 'white'
-                            : 'red',
+                            ? `url(${imgGym})`
+                            : "linear-gradient(rgba(255, 0, 0, 0.6), rgba(255, 0, 0, 0.6)), url(${imgGym})",
                         padding: '20px',
                         borderRadius: '8px',
                     }}
                 >
+                    {/* <img src={imgGym} alt="" /> */}
                     <div>
                     <h2 onClick={() => fetchParticipants(gymState.id)}>Gym</h2>
 
-                    <h3 style={{ color: gymState.is_gym_open ? 'white' : 'red' }}>
+                    <h3 style={{ color: gymState.is_gym_open ? 'black' : 'red' }}>
                             {gymState.is_gym_open ? 'Open' : 'Close'}
                         </h3>
                     </div>
                     <p>Zāle: {gymState.participants_count}</p>
                     {isJoined ? (
-                        <button onClick={unjoinGym}>Atcelt dalību</button>
+                        <button className="activity-button leave" onClick={unjoinGym}>Atcelt dalību</button>
                     ) : (
-                        <button onClick={joinGym} disabled={!gymState.is_gym_open}>
+                        <button className="activity-button join" onClick={joinGym} disabled={!gymState.is_gym_open}>
                             Pievienoties
                         </button>
                     )}
@@ -409,6 +424,7 @@ const Activities = () => {
             {activitiesForDate.map(activity => (
                 <div key={activity.id} style={{ backgroundColor: getStatusColor(activity), margin: '10px', padding: '10px', borderRadius: '5px' }}>
                     <h2 onClick={() => fetchParticipants(activity.id)}>{activity.title}</h2>
+                    <p>Тренер: {activity.coach}</p>
                     <div>
                         <p>Reitings: {activity.rating_points}</p>
                         <p>Funs: {activity.currency_reward}</p>
@@ -418,9 +434,9 @@ const Activities = () => {
                     <p>Sākums: {new Date(activity.start_time).toLocaleString()}</p>
                     <p>Beigums: {new Date(activity.end_time).toLocaleString()}</p>
                     {activity.userJoined ? (
-                        <button onClick={() => leaveActivity(activity.id)}>Atcelt dalību</button>
+                        <button className="activity-button leave" onClick={() => leaveActivity(activity.id)}>Atcelt dalību</button>
                     ) : (
-                        <button onClick={() => joinActivity(activity.id)} disabled={activity.participants_count >= activity.max_participants}>
+                        <button className="activity-button join"  onClick={() => joinActivity(activity.id)} disabled={activity.participants_count >= activity.max_participants}>
                             Pievienoties
                         </button>
                     )}

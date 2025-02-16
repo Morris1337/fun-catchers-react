@@ -11,31 +11,24 @@ const Login = ({ closeModal }) => {
   const handleLogin = async (e) => {
     e.preventDefault();
     try {
-      const response = await API.post('/users/login', { username, password });
-      const { token, role, userId } = response.data;
+        const response = await API.post('/users/login', { username, password });  
+        const { token, role, id } = response.data;
 
-      localStorage.setItem('userId', response.data.id);
-      // localStorage.setItem('accessToken', response.data.token);
-      localStorage.setItem('refreshToken', response.data.refreshToken);
-      console.log("Ответ от сервера:", response.data);
+        if (!token) {
+          console.warn("⚠️ Сервер не отправил accessToken, но продолжаем...");
+        }
+        
+        localStorage.setItem('accessToken', token);
+        localStorage.setItem('userId', id);
+        localStorage.setItem('role', role);
 
-      if (response.data.token) {
-          localStorage.setItem("accessToken", response.data.token);
-          console.log("✅ Токен сохранён:", localStorage.getItem("accessToken"));
-      } else {
-          console.error("❌ Ошибка: токен не передан сервером!");
-      }
-    
-      localStorage.setItem('role', role); // <-- Здесь сохраняется роль
-      // localStorage.setItem('userId', userId);
-
-      if (closeModal) closeModal(); // Закрываем модальное окно после успешного входа
-      navigate(`/account/profile/${response.data.id}`); // Переход на профиль
+        navigate(`/account/profile/${id}`);
+        closeModal();
     } catch (err) {
-      console.error('Ошибка при входе:', err.response?.data || err.message);
-      alert('Не удалось войти. Проверьте логин и пароль.');
+        console.error('Ошибка при входе:', err.response?.data || err.message);
+        alert('Не удалось войти. Проверьте логин и пароль.');
     }
-  };
+};
 
   return (
     <div className="modal-overlay" onClick={closeModal}>
@@ -64,6 +57,17 @@ const Login = ({ closeModal }) => {
           </div>
           <button type="submit">Ielogoties</button>
         </form>
+        <p>Es aizmirsu savu paroli!{" "}
+          <button
+            onClick={() => {
+              if (closeModal) closeModal(); // Закрываем модальное окно
+              navigate('/forgotPassword'); // Переход на страницу восстановления пароля
+            }}
+            style={{ color: 'blue', border: 'none', background: 'none', cursor: 'pointer' }}
+          >
+            Atjaunot paroli
+          </button>
+        </p>
         <p>
         Nav konta?{" "}
           <button

@@ -1,10 +1,79 @@
+const _ = require('lodash'); // Если используешь lodash
 const pool = require('../db');
+const bcrypt = require('bcrypt');
+const FighterBoys = [
+  "Avatar-boy-1-removebg-preview.png",
+  "Avatar-boy-2-removebg-preview.png",
+  "Avatar-boy-3.png",
+  "Avatar-boy-4.png",
+  "Avatar-boy-5.png",
+  "Avatar-boy-6.png",
+  "Avatar-boy-7.png",
+];
+
+const FighterGirls = [
+  "Avatar-girl-1-removebg-preview.png",
+  "Avatar-girl-2-removebg-preview.png",
+  "Avatar-girl-3-removebg-preview.png",
+  "Avatar-girl-4.png",
+  "Avatar-girl-5.png",
+]
+;// const getRandomAvatar = (gender) => {
+//   if (gender === "Virietis") {
+//     return _.sample(FighterBoys); // Используем Lodash
+//   } else if (gender === "Sieviete") {
+//     return _.sample(FighterGirls);
+//   }
+//   return "/static/avatars/default-avatar.png"; // Если пол не указан
+// };
+
+function getAvatarByUserId(userId, gender) {
+  const avatars = gender.toLowerCase() === "sieviete" ? FighterGirls : FighterBoys;
+  let avatar = avatars[userId % avatars.length];
+
+  // Убираем дублирование /static/avata-img/, если оно уже есть в начале пути
+  if (avatar.startsWith('/static/avata-img/')) {
+      return avatar;
+  }
+
+  return `/static/avata-img/${avatar.replace(/^\/+/, '')}`;
+}
+
+
+// Пример использования
+const assignRandomAvatar = (user) => {
+  if (!user.profile_picture) {
+    user.profile_picture = getRandomAvatar(user.gender);
+  }
+  return user;
+};
 
 // Получение всех пользователей
 const handleGetUsers = async (req, res) => {
   try {
-    const users = await pool.query('SELECT id, username, email, role, weight, category FROM users');
-    res.json(users.rows);
+    const users = await pool.query('SELECT id, username, email, role, weight, category, nodarbibas, rating FROM users ORDER BY rating DESC');
+    const formattedUsers = users.rows.map(user => {
+      let parsedNodarbibas;
+
+      try {
+        if (typeof user.nodarbibas === 'string') {
+          console.log(`📌 [DEBUG] Парсим nodarbibas для ${user.id}:`, user.nodarbibas);
+          parsedNodarbibas = JSON.parse(user.nodarbibas);
+        } else {
+          parsedNodarbibas = user.nodarbibas || [];
+        }
+      } catch (error) {
+        console.error(`❌ Ошибка парсинга JSON в nodarbibas для user ${user.id}:`, error);
+        parsedNodarbibas = []; // Если ошибка, ставим пустой массив
+      }
+
+      return {
+        ...user,
+        nodarbibas: parsedNodarbibas,
+      };
+    });
+    res.json(formattedUsers);
+    // res.json(users.rows);
   } catch (err) {
     console.error(err.message);
     res.status(500).json({ message: 'Server error' });
@@ -13,12 +82,13 @@ const handleGetUsers = async (req, res) => {
 
 // Создание нового пользователя (если нужно)
 const handleCreateUser = async (req, res) => {
-  const { username, email, role } = req.body;
+  const { username, email, role, gender } = req.body;
 
   try {
+    const defaultAvatar = getRandomAvatar(gender);
     const newUser = await pool.query(
-      'INSERT INTO users (username, email, role) VALUES ($1, $2, $3) RETURNING *',
-      [username, email, role]
+      'INSERT INTO users (username, email, role, gender, profile_picture) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+      [username, email, role, gender, defaultAvatar]
     );
     res.json(newUser.rows[0]);
   } catch (err) {
@@ -85,12 +155,11 @@ const markNotificationAsRead = async (req, res) => {
 
 const jwt = require('jsonwebtoken');
 
-// Получение данных текущего пользователя
 const getProfile = async (req, res) => {
   try {
     const token = req.headers.authorization?.split(' ')[1];
     if (!token) {
-      return res.status(401).json({ message: 'No token provided' });
+      return res.status(401).json({ message: '❌ Нет токена в запросе!' });
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
@@ -98,24 +167,76 @@ const getProfile = async (req, res) => {
 
     // Запрос к базе данных
     const result = await pool.query(
-      `SELECT TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, id, username, email, first_name, last_name, macibu_darba_vieta, weight, role, category, phone, gender, nodarbibas 
+      `SELECT TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, 
+              id, username, email, first_name, last_name, 
+              macibu_darba_vieta, weight, role, category, phone, 
+              gender, nodarbibas, profile_picture 
        FROM users 
        WHERE id = $1`,
       [userId]
     );
 
     if (result.rows.length === 0) {
-      return res.status(404).json({ message: 'User not found' });
+      return res.status(404).json({ message: '❌ Пользователь не найден!' });
     }
 
-    const user = result.rows[0]; // Определяем переменную `user`
-        // Преобразуем поле nodarbibas в массив
+    // ✅ ОПРЕДЕЛЯЕМ `user` ЗДЕСЬ (иначе ReferenceError)
+    let user = result.rows[0];
+
+    // 🔍 Отладка
+    console.log(`🔍 [DEBUG] Данные пользователя:`, user);
+
+    // Если у пользователя нет аватарки, выдаем случайную
+    // if (!user.profile_picture) {
+    //   user.profile_picture = getAvatarByUserId(user.id, user.gender);
+
+    //   try {
+    //     // ⬇️ Сохраняем новую аватарку в БД
+    //     const updateResult = await pool.query(
+    //       "UPDATE users SET profile_picture = $1 WHERE id = $2 RETURNING profile_picture",
+    //       [user.profile_picture, user.id]
+    //     );
+
+    //     if (updateResult.rows.length > 0) {
+    //       user.profile_picture = updateResult.rows[0].profile_picture;
+    //       console.log(`✅ Аватарка сохранена в БД: ${user.profile_picture} для ${user.username}`);
+    //     } else {
+    //       console.error("❌ Ошибка при обновлении аватарки в БД!");
+    //     }
+    //   } catch (err) {
+    //     console.error("❌ Ошибка при сохранении аватарки:", err.message);
+    //   }
+    // }
+
+    // Если аватарки нет, устанавливаем её
+    if (!user.profile_picture || user.profile_picture.includes("//static")) {
+      user.profile_picture = getAvatarByUserId(userId, user.gender);
+  
+      // Исправляем дублирующиеся части пути
+      user.profile_picture = user.profile_picture.replace(/\/{2,}/g, "/");
+  
+      try {
+          const updatedUser = await pool.query(
+              "UPDATE users SET profile_picture = $1 WHERE id = $2 RETURNING profile_picture",
+              [user.profile_picture, userId]
+          );
+  
+          if (updatedUser.rows.length > 0) {
+              user.profile_picture = updatedUser.rows[0].profile_picture;
+              console.log(`✅ Аватарка обновлена в БД: ${user.profile_picture}`);
+          }
+      } catch (err) {
+          console.error("❌ Ошибка при сохранении аватарки:", err.message);
+      }
+  }
+  
     res.json(user);
   } catch (err) {
-    console.error('Ошибка сервера:', err.message);
-    res.status(500).json({ message: 'Server error' });
+    console.error('❌ Ошибка сервера:', err.message);
+    res.status(500).json({ message: 'Ошибка сервера' });
   }
 };
+
 
 const updateProfile = async (req, res) => {
   try {
@@ -401,6 +522,127 @@ const updateUserRole = async (req, res) => {
   }
 };
 
+// Получить список связанных аккаунтов
+const getLinkedAccounts = async (req, res) => {
+  try {
+    console.log("📌 [DEBUG] Полный объект запроса:", {
+      params: req.params,
+      query: req.query,
+      body: req.body,
+      user: req.user
+  });
+  
+  console.log("📌 [DEBUG] req.params.id:", req.params.id);
+  console.log("📌 [DEBUG] req.query:", req.query);
+  console.log("📌 [DEBUG] req.body:", req.body);
+  console.log("📌 [DEBUG] userId перед SQL:", typeof req.user.id, req.user.id);
+
+      if (!req.user || typeof req.user.id !== 'number' || isNaN(req.user.id)) {
+          console.error("❌ [ERROR] Некорректный userId:", req.user);
+          return res.status(400).json({ message: 'Некорректный ID пользователя' });
+      }
+
+      const userId = parseInt(req.user.id, 10);
+if (isNaN(userId)) {
+    console.error("❌ [ERROR] Ошибка преобразования userId в число!", req.user.id);
+    return res.status(400).json({ message: "Некорректный ID пользователя" });
+}
+      console.log(`✅ [DEBUG] Преобразованный userId: ${userId}, Тип: ${typeof userId}`);
+
+      if (!Number.isInteger(userId)) {
+        console.error("❌ [ERROR] userId не является целым числом:", userId);
+        return res.status(400).json({ message: "Некорректный ID пользователя" });
+    }
+
+      console.log(`🔍 [DEBUG] Выполняем SQL-запрос: SELECT id, username FROM users WHERE parent_id = ${userId}`);
+
+      const linkedAccounts = await pool.query(
+          `SELECT id, username FROM users WHERE parent_id = $1`,
+          [userId]  // <-- Именно здесь ошибка!
+      );
+
+      console.log('✅ [DEBUG] Найденные связанные аккаунты:', linkedAccounts.rows);
+      res.json(linkedAccounts.rows);
+  } catch (error) {
+      console.error("❌ [ERROR] Ошибка при получении связанных аккаунтов:", error);
+      res.status(500).json({ message: "Ошибка сервера", error: error.message });
+  }
+};
+
+// Привязать новый аккаунт
+const linkAccount = async (req, res) => {
+  const userId = req.user.id;
+  const { childUsername, childPassword } = req.body;
+
+  if (!childUsername || !childPassword) {
+      return res.status(400).json({ message: 'Логин и пароль обязательны для привязки аккаунта.' });
+  }
+
+  try {
+      const userQuery = await pool.query('SELECT * FROM users WHERE username = $1', [childUsername]);
+
+      if (userQuery.rows.length === 0) {
+          return res.status(404).json({ message: 'Аккаунт не найден.' });
+      }
+
+      const user = userQuery.rows[0];
+
+      // Проверка, что пароль существует
+      if (!user.password) {
+          return res.status(400).json({ message: 'Пароль отсутствует у данного аккаунта.' });
+      }
+
+      const validPassword = await bcrypt.compare(childPassword, user.password);
+      if (!validPassword) {
+          return res.status(401).json({ message: 'Неверный пароль.' });
+      }
+
+      await pool.query('UPDATE users SET parent_id = $1 WHERE id = $2', [userId, user.id]);
+
+      res.json({ message: 'Аккаунт успешно привязан.' });
+  } catch (error) {
+      console.error('Ошибка при привязке аккаунта:', error.message);
+      res.status(500).json({ message: 'Ошибка сервера.' });
+  }
+};
+  
+const switchAccount = async (req, res) => {
+    try {
+        const { accountId } = req.body;
+        const userId = req.user.id;
+
+        if (!accountId) {
+            return res.status(400).json({ message: 'Не указан ID аккаунта' });
+        }
+
+        // Проверка, связан ли этот аккаунт с текущим пользователем
+        const result = await pool.query(
+            'SELECT * FROM users WHERE id = $1 AND parent_id = $2',
+            [accountId, userId]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(403).json({ message: 'Нет доступа к этому аккаунту' });
+        }
+
+        // Генерируем новый accessToken
+        const accessToken = jwt.sign(
+            { id: accountId, role: result.rows[0].role },
+            process.env.JWT_SECRET,
+            { expiresIn: '1h' }
+        );
+
+        res.json({ accessToken });
+    } catch (error) {
+        console.error('Ошибка при переключении аккаунта:', error);
+        res.status(500).json({ message: 'Ошибка сервера' });
+    }
+};
+
+
+
+
 module.exports = { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getUserData, getWeightHistory, recordWeight,
   getBodyMeasurements, updateBodyMeasurements, getBodyMeasurementsHistory, recordBodyMeasurements, updateWeight,
-  getUserNotifications,markNotificationAsRead, updateUserStats, updateUserRole};
+  getUserNotifications,markNotificationAsRead, updateUserStats, updateUserRole, getLinkedAccounts, linkAccount,
+  switchAccount, assignRandomAvatar, getUserData, getAvatarByUserId };

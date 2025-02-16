@@ -62,9 +62,11 @@ export default function FighterCard({ img, fighter, category, discipline, activi
           </div>
           
           <div>
+          <p className="fighter-weight"> {profileData?.first_name || "Nav datu"}</p>
           <p className="fighter-discipline">{discipline || "Vēl nav piedalījusies"}</p>
           <p className='fighter-activity-rate'>Reiringa skaits: {profileData?.rating || 'Нет данных'}</p>
           <p className="fighter-weight">Svara kategorija: {wight || "Nav datu"}</p>
+          <p className='fighter-activity-rate'>nodarbibas: {profileData?.nodarbibas || 'Нет данных'}</p>
           </div>
         </div>
       </div>

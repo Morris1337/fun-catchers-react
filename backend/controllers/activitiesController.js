@@ -2,7 +2,7 @@ const pool = require('../db');
 
 // Создать активность
 const createActivity = async (req, res) => {
-    const { title, description, start_time, end_time, max_participants, rating_points, currency_reward, status } = req.body;
+    const { title, description, start_time, end_time, max_participants, rating_points, currency_reward, status, coach } = req.body;
     const userId = req.user.id;
 
     try {
@@ -13,9 +13,9 @@ const createActivity = async (req, res) => {
         }
 
         const result = await pool.query(
-            `INSERT INTO activities (title, description, start_time, end_time, max_participants, rating_points, currency_reward, status, created_by)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
-            [title, description, start_time, end_time, max_participants, rating_points, currency_reward, status, userId]
+            `INSERT INTO activities (title, description, start_time, end_time, max_participants, rating_points, currency_reward, status, coach, created_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
+            [title, description, start_time, end_time, max_participants, rating_points, currency_reward, status, coach, userId]
         );
 
         res.status(201).json({ message: 'Activity created successfully', activity: result.rows[0] });

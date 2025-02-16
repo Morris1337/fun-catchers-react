@@ -1,11 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import FighterCard from './FighterCard/FighterCard'; // Импорт вашего компонента
+import FilterModal from './FilterModal';
 import './fighter.scss';
 
 export default function Fighter() {
   const [authenticated, setAuthenticated] = useState(false);
   const [users, setUsers] = useState([]); // Данные пользователей
   const [error, setError] = useState('');
+  const [filteredUsers, setFilteredUsers] = useState([]); // Отфильтрованные данные
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
+  // Фильтры
+  const [selectedDisciplines, setSelectedDisciplines] = useState([]);
+  const [minWeight, setMinWeight] = useState('');
+  const [maxWeight, setMaxWeight] = useState('');
+
+  
 
   // Проверяем аутентификацию
   useEffect(() => {
@@ -28,7 +37,12 @@ export default function Fighter() {
         }
 
         const data = await response.json();
+        console.log("📌 Данные пользователей:", data); // Проверяем, какие `nodarbibas` у всех
         setUsers(data); // Сохраняем данные пользователей
+        console.log("🎯 Фильтруем по:", selectedDisciplines);
+        console.log("👥 До фильтрации:", users);
+        // console.log("✅ После фильтрации:", updatedUsers);
+        setFilteredUsers(data.sort((a, b) => b.activity_rate - a.activity_rate)); // Первичная сортировка
       } catch (err) {
         console.error('Ошибка загрузки данных:', err);
         setError('Не удалось загрузить список пользователей.');
@@ -37,6 +51,33 @@ export default function Fighter() {
 
     fetchUsers();
   }, []);
+
+  // Функция фильтрации
+  // Функция фильтрации
+  const applyFilters = () => {
+    let updatedUsers = [...users];
+  
+    // Фильтрация по дисциплинам
+    if (selectedDisciplines.length > 0) {
+      updatedUsers = updatedUsers.filter(user => {
+        const userDisciplines = user.nodarbibas || []; // Используем `nodarbibas`
+  
+        return userDisciplines.some(d =>
+          selectedDisciplines.some(selected => d.toLowerCase() === selected.toLowerCase())
+        );
+      });
+    }
+  
+    // Фильтрация по весу
+    if (minWeight) updatedUsers = updatedUsers.filter(user => parseFloat(user.weight) >= minWeight);
+    if (maxWeight) updatedUsers = updatedUsers.filter(user => parseFloat(user.weight) <= maxWeight);
+  
+    // Применяем сортировку по рейтингу
+    setFilteredUsers(updatedUsers);
+  };
+  
+  
+
 
   const handleLogout = () => {
     localStorage.removeItem('accessToken');
@@ -52,27 +93,40 @@ export default function Fighter() {
       ) : (
         <div>
           <h2>Reģistrēto lietotāju saraksts</h2>
+          <button onClick={() => setIsFilterModalOpen(true)}>Фильтр</button>
           {error && <p style={{ color: 'red' }}>{error}</p>}
-          {users.length === 0 ? (
+          {filteredUsers.length === 0 ? (
             <p>Nav reģistrētu lietotāju.</p>
           ) : (
             <div className="fighter-card-block">
-              {users.map((fighter, index) => (
+              {filteredUsers.map((fighter, index) => (
                 <FighterCard
                   key={index}
-                  id={fighter.id} // Передаем id
+                  id={fighter.id}
                   img={fighter.img}
                   fighter={fighter.username}
                   discipline={fighter.discipline}
                   activityRate={fighter.activity_rate}
                   wight={fighter.weight}
                 />
-                
               ))}
             </div>
           )}
         </div>
       )}
-    </div>
+     {/* Модальное окно для фильтра */}
+     {isFilterModalOpen && (
+      <FilterModal
+        onClose={() => setIsFilterModalOpen(false)}
+        selectedDisciplines={selectedDisciplines}
+        setSelectedDisciplines={setSelectedDisciplines}
+        minWeight={minWeight}
+        setMinWeight={setMinWeight}
+        maxWeight={maxWeight}
+        setMaxWeight={setMaxWeight}
+        applyFilters={applyFilters}
+      />
+    )}
+        </div>
   );
 }

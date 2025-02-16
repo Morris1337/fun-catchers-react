@@ -43,9 +43,17 @@ const Register = () => {
         Object.keys(formData).forEach((key) => {
             if (key === 'profile_picture' && formData.profile_picture) {
                 formDataToSend.append('profile_picture', formData.profile_picture);
+            } else if (key === 'weight') {
+                formDataToSend.append(key, parseFloat(formData[key])); // Преобразуем в число
+            } else if (key === 'body_measurements') {
+                const measurements = formData[key].map(m => ({
+                    ...m,
+                    value: parseFloat(m.value) // Преобразуем значения в числа
+                }));
+                formDataToSend.append(key, JSON.stringify(measurements));
             } else {
                 formDataToSend.append(key, JSON.stringify(formData[key]));
-            }
+         }
         });
 
         try {
@@ -90,31 +98,31 @@ const Register = () => {
 
                 <div>
                     <label htmlFor="">Lietotājvārds</label>
-                    <input type="text" name="username" placeholder="Username" onChange={handleChange} required />
+                    <input step="0.1" min="0" type="text" name="username" placeholder="Username" onChange={handleChange} required />
                 </div>
                 <div>
                     <label htmlFor="">e-pasts</label>
-                    <input type="email" name="email" placeholder="Email" onChange={handleChange} required />
+                    <input step="0.1" min="0" type="email" name="email" placeholder="Email" onChange={handleChange} required />
                 </div>
                 <div>
                     <label htmlFor="">Talrunis</label>
-                    <input type="text" name="phone" onChange={handleChange}/>
+                    <input step="0.1" min="0" type="text" name="phone" onChange={handleChange}/>
                 </div>
                 <div>
                     <label htmlFor="">Vārds</label>
-                    <input type="text" name="first_name" onChange={handleChange}/>
+                    <input step="0.1" min="0" type="text" name="first_name" onChange={handleChange}/>
                 </div>
                 <div>
                     <label htmlFor="">Uzvārds</label>
-                    <input type="text" name="last_name" onChange={handleChange}/>
+                    <input step="0.1" min="0" type="text" name="last_name" onChange={handleChange}/>
                 </div>
                 <div>
                     <label htmlFor="">Parole</label>
-                    <input type="password" name="password" placeholder="Password" onChange={handleChange} required />
+                    <input step="0.1" min="0" type="password" name="password" placeholder="Password" onChange={handleChange} required />
                 </div>
                 <div>
                     <label htmlFor="">Dzimšanas datums</label>
-                    <input type="date" name="birth_date" onChange={handleChange} required />
+                    <input step="0.1" min="0" type="date" name="birth_date" onChange={handleChange} required />
                 </div>
                 <div>
                     <label htmlFor="">Dzimums</label>
@@ -153,50 +161,50 @@ const Register = () => {
                 </div>
                 <div>
                     <label htmlFor="">Svars</label>
-                    <input type="number" name="weight" placeholder="weight" onChange={handleChange} required />
+                    <input step="0.1" min="0" type="number" name="weight" placeholder="weight" onChange={handleChange} required />
                 </div>
                 <h4>Mērījumi</h4>
                 <div>
                     <label htmlFor="">Kakls</label>
-                    <input type="number" name="Neck" placeholder="Neck" onChange={(e) => handleMeasurementsChange(e, "Neck")} required />
+                    <input step="0.1" min="0" type="number" name="Neck" placeholder="Neck" onChange={(e) => handleMeasurementsChange(e, "Neck")} required />
                 </div>
                 <div>
                     <label htmlFor="">Bicepss</label>
-                    <input type="number" name="Biceps Left" placeholder="Biceps Left" onChange={(e) => handleMeasurementsChange(e, "Biceps Left")} required />
-                    <input type="number" name="Biceps Right" placeholder="Biceps Right" onChange={(e) => handleMeasurementsChange(e, "Biceps Right")} required />
+                    <input step="0.1" min="0" type="number" name="Biceps Left" placeholder="Biceps Left" onChange={(e) => handleMeasurementsChange(e, "Biceps Left")} required />
+                    <input step="0.1" min="0" type="number" name="Biceps Right" placeholder="Biceps Right" onChange={(e) => handleMeasurementsChange(e, "Biceps Right")} required />
 
                 </div>
                 <div>
                     <label htmlFor="">Apakšdelms</label>
-                    <input type="number" name="Forearm Left" placeholder="Forearm Left" onChange={(e) => handleMeasurementsChange(e, "Forearm Left")} required />
-                    <input type="number" name="Forearm Right" placeholder="Forearm Right" onChange={(e) => handleMeasurementsChange(e, "Forearm Right")} required />
+                    <input step="0.1" min="0" type="number" name="Forearm Left" placeholder="Forearm Left" onChange={(e) => handleMeasurementsChange(e, "Forearm Left")} required />
+                    <input step="0.1" min="0" type="number" name="Forearm Right" placeholder="Forearm Right" onChange={(e) => handleMeasurementsChange(e, "Forearm Right")} required />
 
                 </div>
                 <div>
                     <label htmlFor="">Krūšu apjoms</label>
-                    <input type="number" name="Bust volume" placeholder="Bust volume" onChange={(e) => handleMeasurementsChange(e, "Bust volume")} required />
+                    <input step="0.1" min="0" type="number" name="Bust volume" placeholder="Bust volume" onChange={(e) => handleMeasurementsChange(e, "Bust volume")} required />
                 </div>
                 <div>
                     <label htmlFor="">Vidukļa izmērs</label>
-                    <input type="number" name="Waist size" placeholder="Waist size" onChange={(e) => handleMeasurementsChange(e, "Waist size")} required />
+                    <input step="0.1" min="0" type="number" name="Waist size" placeholder="Waist size" onChange={(e) => handleMeasurementsChange(e, "Waist size")} required />
                 </div>
                 <div>
                     <label htmlFor="">Vēdera apjoms</label>
-                    <input type="number" name="Abdominal volume" placeholder="Abdominal volume" onChange={(e) => handleMeasurementsChange(e, "Abdominal volume")} required />
+                    <input step="0.1" min="0" type="number" name="Abdominal volume" placeholder="Abdominal volume" onChange={(e) => handleMeasurementsChange(e, "Abdominal volume")} required />
                 </div>
                 <div>
                     <label htmlFor="">Gurnu apjoms</label>
-                    <input type="number" name="Hips" placeholder="Hips" onChange={(e) => handleMeasurementsChange(e, "Hips")} required />
+                    <input step="0.1" min="0" type="number" name="Hips" placeholder="Hips" onChange={(e) => handleMeasurementsChange(e, "Hips")} required />
                 </div>
                 <div>
                     <label htmlFor="">Augšstilba apjoms</label>
-                    <input type="number" name="Hip volume Left" placeholder="Hip volume Left" onChange={(e) => handleMeasurementsChange(e, "Hip volume Left")} required />
-                    <input type="number" name="Hip volume Right" placeholder="Hip volume Right" onChange={(e) => handleMeasurementsChange(e, "Hip volume Right")} required />
+                    <input step="0.1" min="0" type="number" name="Hip volume Left" placeholder="Hip volume Left" onChange={(e) => handleMeasurementsChange(e, "Hip volume Left")} required />
+                    <input step="0.1" min="0" type="number" name="Hip volume Right" placeholder="Hip volume Right" onChange={(e) => handleMeasurementsChange(e, "Hip volume Right")} required />
                 </div>
                 <div>
                     <label htmlFor="">ikru apjoms</label>
-                    <input type="number" name="Caviar volume Left" placeholder="Caviar volume Left" onChange={(e) => handleMeasurementsChange(e, "Caviar volume Left")} required />
-                    <input type="number" name="Caviar volume Right" placeholder="Caviar volume Right" onChange={(e) => handleMeasurementsChange(e, "Caviar volume Right")} required />
+                    <input step="0.1" min="0" type="number" name="Caviar volume Left" placeholder="Caviar volume Left" onChange={(e) => handleMeasurementsChange(e, "Caviar volume Left")} required />
+                    <input step="0.1" min="0" type="number" name="Caviar volume Right" placeholder="Caviar volume Right" onChange={(e) => handleMeasurementsChange(e, "Caviar volume Right")} required />
                 </div>
                 <button type="submit">Register</button>
             </form>

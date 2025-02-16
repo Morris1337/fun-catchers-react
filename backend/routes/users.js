@@ -7,10 +7,12 @@ const path = require('path');
 const { body, validationResult } = require('express-validator');
 const authenticateToken = require('../middleware/authenticateToken');
 const { checkRoles } = require('../middleware/roleMiddleware');
-const { registerUser, loginUser, refreshToken } = require('../controllers/authController');
+const { registerUser, loginUser, forgotPassword } = require('../controllers/authController');
 const { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getWeightHistory, recordWeight,
   getBodyMeasurements, updateBodyMeasurements, getBodyMeasurementsHistory, recordBodyMeasurements,
-  getUserNotifications,markNotificationAsRead, updateUserStats, updateUserRole, updateWeight} = require('../controllers/userController');
+  getUserNotifications,markNotificationAsRead, updateUserStats, updateUserRole, updateWeight,
+  getLinkedAccounts, linkAccount, switchAccount} = require('../controllers/userController');
+  const validateUserId = require('../middleware/validateUserId'); // ✅ Добавляем middleware
 
 
 const router = express.Router();
@@ -53,7 +55,7 @@ const storage = multer.diskStorage({
   destination: (req, file, cb) => {
       const uploadPath = path.join(__dirname, '..', 'uploads', 'avatars');
       if (!fs.existsSync(uploadPath)) {
-          fs.mkdirSync(uploadPath, { recursive: true }); // Создаёт директорию, если она отсутствует
+          fs.mkdirSync(uploadPath, { recursive: true });
       }
       cb(null, uploadPath);
   },
@@ -62,70 +64,86 @@ const storage = multer.diskStorage({
   },
 });
 
-const upload = multer({ storage });
 
+
+const upload = multer({
+  storage: storage,
+  limits: { fileSize: 2 * 1024 * 1024 }, // Ограничение: 2MB
+  fileFilter: (req, file, cb) => {
+      if (!file.mimetype.startsWith('image/')) {
+          return cb(new Error("Можно загружать только изображения!"), false);
+      }
+      cb(null, true);
+  }
+});
+// Загрузка аватарки
 router.post('/upload-avatar', authenticateToken, upload.single('avatar'), async (req, res) => {
   try {
-      const userId = req.user.id;
-      if (!userId) {
-          return res.status(401).json({ message: 'Пользователь не авторизован' });
-      }
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({ message: '❌ Пользователь не авторизован' });
+    }
 
-      const avatarUrl = `/uploads/avatars/${req.file.filename}`;
+    if (!req.file) {
+      return res.status(400).json({ message: "❌ Файл не загружен!" });
+    }
 
-      // Удаление старой аватарки
-      const user = await pool.query('SELECT profile_picture FROM users WHERE id = $1', [userId]);
-      if (user.rows[0]?.profile_picture) {
-          const oldAvatarPath = path.join(__dirname, '..', user.rows[0].profile_picture);
-          if (fs.existsSync(oldAvatarPath)) {
-              fs.unlinkSync(oldAvatarPath);
-          }
-      }
+    const userId = req.user.id;
+    const avatarUrl = `/uploads/avatars/${req.file.filename}`;
 
-      // Обновление ссылки на новую аватарку
-      await pool.query('UPDATE users SET profile_picture = $1 WHERE id = $2', [avatarUrl, userId]);
+    await pool.query('UPDATE users SET profile_picture = $1 WHERE id = $2', [avatarUrl, userId]);
 
-      res.json({ message: 'Аватарка успешно загружена', avatarUrl });
+    res.json({ message: '✅ Аватарка успешно загружена', avatarUrl });
   } catch (error) {
-      console.error('Ошибка при загрузке аватарки:', error);
-      res.status(500).json({ message: 'Ошибка при загрузке аватарки' });
+    console.error('❌ Ошибка при загрузке аватарки:', error);
+    res.status(500).json({ message: 'Ошибка загрузки аватарки' });
+  }
+});
+// Удаление аватарки (добавлена проверка авторизации)
+router.delete('/delete-avatar', authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const user = await pool.query('SELECT profile_picture FROM users WHERE id = $1', [userId]);
+    if (!user.rows[0]?.profile_picture) {
+      return res.status(400).json({ message: 'Аватарка отсутствует' });
+    }
+
+    await pool.query('UPDATE users SET profile_picture = NULL WHERE id = $1', [userId]);
+    res.json({ message: '✅ Аватарка успешно удалена' });
+  } catch (error) {
+    console.error('Ошибка при удалении аватарки:', error);
+    res.status(500).json({ message: 'Ошибка при удалении аватарки' });
   }
 });
 
+router.get('/linked-accounts', authenticateToken, async (req, res) => {
+  console.log("🔍 [DEBUG] Запрос на /linked-accounts");
+    console.log("🔍 [DEBUG] req.user:", req.user);
+    console.log("🔍 [DEBUG] req.params:", req.params);
+    console.log("🔍 [DEBUG] req.query:", req.query);
+  console.log("📌 Текущий пользователь:", req.user);
 
-// Удаление аватарки
-router.delete('/delete-avatar', async (req, res) => {
-    try {
-        const userId = req.user.id;
+  if (!req.user || typeof req.user.id !== 'number' || isNaN(req.user.id)) {
+      console.error("❌ Ошибка: userId отсутствует или некорректный:", req.user);
+      return res.status(400).json({ message: 'Некорректный ID пользователя' });
+  }
 
-        // Получение текущей аватарки
-        const user = await pool.query('SELECT profile_picture FROM users WHERE id = $1', [userId]);
-        if (!user.rows[0]?.profile_picture) {
-            return res.status(400).json({ message: 'Аватарка отсутствует' });
-        }
+  const userId = parseInt(req.user.id, 10); // ✅ Приведение к числу
+  if (!Number.isInteger(userId)) {
+      console.error("❌ Ошибка: ID пользователя не число:", req.user.id);
+      return res.status(400).json({ message: 'Некорректный ID пользователя' });
+  }
 
-        const avatarPath = path.join(__dirname, '..', user.rows[0].profile_picture);
+  req.user.id = userId;  // Принудительно устанавливаем как число
 
-        // Удаление файла
-        fs.unlink(avatarPath, (err) => {
-            if (err) console.error('Ошибка при удалении аватарки:', err);
-        });
-
-        // Удаление ссылки из базы данных
-        await pool.query('UPDATE users SET profile_picture = NULL WHERE id = $1', [userId]);
-        res.json({ message: 'Аватарка успешно удалена' });
-    } catch (error) {
-        console.error('Ошибка при удалении аватарки:', error);
-        res.status(500).json({ message: 'Ошибка при удалении аватарки' });
-    }
+  await getLinkedAccounts(req, res);
 });
-
 
 // Получение всех пользователей
 router.get('/', handleGetUsers);
 
 // Получение профиля текущего пользователя
-router.get('/profile', getProfile);
+router.get('/profile', authenticateToken, getProfile);
 
 // Обновление профиля текущего пользователя
 router.put('/profile', updateProfile);
@@ -135,8 +153,6 @@ router.get('/:id', getUserById);
 
 // Создание нового пользователя
 router.post('/', handleCreateUser);
-
-router.post('/refresh-token', refreshToken);
 
 router.get('/:id/weight-history', getWeightHistory);
 
@@ -163,8 +179,35 @@ router.post('/update-role', authenticateToken, (req, res, next) => {
 
 // router.post('/create', authenticateToken, authorizeRole(['admin', 'coach']), createActivity);
 
-
 router.post('/update-weight', updateWeight);
 
+// router.get('/linked-accounts', authenticateToken, async (req, res) => {
+//   console.log("🔍 [DEBUG] Запрос на /linked-accounts");
+//     console.log("🔍 [DEBUG] req.user:", req.user);
+//     console.log("🔍 [DEBUG] req.params:", req.params);
+//     console.log("🔍 [DEBUG] req.query:", req.query);
+//   console.log("📌 Текущий пользователь:", req.user);
+
+//   if (!req.user || typeof req.user.id !== 'number' || isNaN(req.user.id)) {
+//       console.error("❌ Ошибка: userId отсутствует или некорректный:", req.user);
+//       return res.status(400).json({ message: 'Некорректный ID пользователя' });
+//   }
+
+//   const userId = parseInt(req.user.id, 10); // ✅ Приведение к числу
+//   if (!Number.isInteger(userId)) {
+//       console.error("❌ Ошибка: ID пользователя не число:", req.user.id);
+//       return res.status(400).json({ message: 'Некорректный ID пользователя' });
+//   }
+
+//   req.user.id = userId;  // Принудительно устанавливаем как число
+
+//   await getLinkedAccounts(req, res);
+// });
+
+router.post('/link-account', authenticateToken, validateUserId, linkAccount);
+
+router.post('/switch-account', authenticateToken, switchAccount);
+
+router.post('/forgot-password', forgotPassword);
 
 module.exports = router;

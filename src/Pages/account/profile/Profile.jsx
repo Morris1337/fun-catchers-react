@@ -1,7 +1,8 @@
 import { Chart as ChartJS, LineElement, BarElement, CategoryScale, LinearScale, PointElement, Title, Tooltip, Legend, TimeScale } from "chart.js";
 import { Bar, Line } from "react-chartjs-2";
 import 'chartjs-adapter-date-fns';
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useContext } from 'react';
+import { UserContext } from "../../../Context/UserContext";
 import Modal from 'react-modal';
 import { useParams, useNavigate } from 'react-router-dom';
 import moment from 'moment';
@@ -25,9 +26,42 @@ export default function Profile() {
   const [statistics, setStatistics] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [openModalUpdate, setOpenModalUpdate] = useState(false);
+  const [openModalUpdate, setOpenModalUpdate] = useState(false)
 
-  const userId = id || localStorage.getItem('userId');
+  // const userId = id || localStorage.getItem('userId');
+  const { user, forceUpdate } = useContext(UserContext);
+  const userId = user?.id;
+
+// Fetch Profile Data when User or ID changes
+useEffect(() => {
+  const fetchProfile = async () => {
+      try {
+          const response = await API.get(`/users/${user?.id}`);
+          console.log("🔍 Данные профиля:", response.data); // <-- Выводим в консоль
+          setProfileData(response.data);
+      } catch (error) {
+          console.error("Ошибка загрузки профиля:", error);
+      }
+  };
+
+  if (user?.id) fetchProfile();
+}, [user]);  // Теперь профиль обновляется при смене аккаунта
+
+// useEffect(() => {
+//   const refreshToken = async () => {
+//       try {
+//           const response = await API.post('/users/refresh-token', { refresh_token: localStorage.getItem('refreshToken') });
+//           if (response.data.accessToken) {
+//               localStorage.setItem('accessToken', response.data.accessToken);
+//           }
+//       } catch (error) {
+//           console.error('Ошибка обновления токена:', error);
+//       }
+//   };
+
+//   const interval = setInterval(refreshToken, 10 * 60 * 1000); // Обновление токена каждые 10 минут
+//   return () => clearInterval(interval);
+// }, []);
 
   socket.onopen = () => {
     console.log('Подключение к WebSocket установлено');
@@ -164,12 +198,28 @@ export default function Profile() {
     }
   }, [id, fetchData]);
 
-  // useEffect(() => {
-  //   if (profileData?.id) {
-  //     fetchWeightHistory();
-  //     fetchBodyMeasurementsHistory();
-  //   }
-  // }, [profileData?.id]);
+  useEffect(() => {
+    const fetchProfileData = async () => {
+      const userId = localStorage.getItem('userId');
+      if (user?.id) {
+        fetchData(`/users/${user.id}`, setProfileData, 'Ошибка при загрузке профиля:');
+    }
+    };
+  
+    fetchProfileData();
+  }, [user]); // Срабатывает при изменении userId
+
+  useEffect(() => {
+    if (user?.id) {
+        API.get(`/users/${user.id}`)
+            .then((response) => setProfileData(response.data))
+            .catch((error) => console.error("Ошибка загрузки профиля:", error));
+    }
+}, [user]);  // Теперь useEffect перезапустится при смене user
+useEffect(() => {
+  console.log("🔍 [DEBUG] Загруженные данные профиля:", profileData);
+}, [profileData]);
+
 
   if (!profileData) {
     return <div>Загрузка...</div>;
@@ -232,7 +282,9 @@ const handleAvatarChange = async (event) => {
     }
 };
 
-
+const avatarPath = profileData?.profile_picture 
+  ? `https://fc-server.zapto.org${profileData.profile_picture.replace(/\/{2,}/g, "/")}` 
+  : "/static/default-avatar.png";
 
 
 return (
@@ -260,11 +312,7 @@ return (
       <div className="main-content">
         <div className="left-panel">
           <div className="avatar-image">
-            <img
-              src={profileData.profile_picture ? `https://fc-server.zapto.org/${profileData.profile_picture}` : '/static/default-avatar.png'}
-              alt="User Profile"
-              className="profile-img"
-            />
+          <img src={avatarPath} alt="User Profile" className="profile-img" />
             <button onClick={() => document.getElementById('avatarUpload').click()} className="upload-avatar-button">
             Mainīt avataru
             </button>

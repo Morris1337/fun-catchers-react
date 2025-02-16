@@ -20,6 +20,7 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     setUser(null);
     localStorage.removeItem('user');
+    localStorage.removeItem('accessToken');
     navigate('/');
   };
 
@@ -33,43 +34,29 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const checkAuth = async () => {
       let token = localStorage.getItem("accessToken");
-
+    
+      if (!token) {
+        console.warn("⚠️ Токен отсутствует, но не разлогиниваем пользователя.");
+        return;
+      }
+    
       try {
-        await API.get("/test-token", {
+        const response = await API.get("/test-token", {
           headers: { Authorization: `Bearer ${token}` },
         });
         setIsAuthenticated(true);
       } catch (err) {
-        if (err.response?.status === 401) {
-          try {
-            console.log("Access token истёк. Обновляем...");
-            token = await refreshAccessToken();
-            setIsAuthenticated(true);
-          } catch {
-            console.error("Не удалось обновить токен.");
-            setIsAuthenticated(false);
-          }
-        }
+        console.error("Ошибка проверки токена:", err);
+        setIsAuthenticated(true); // 🔥 НЕ разлогиниваем пользователя
       }
-    };
+    };    
 
     checkAuth();
   }, []);
 
-  const refreshAccessToken = async () => {
-    const refreshToken = localStorage.getItem("refreshToken");
-    if (!refreshToken) throw new Error("Refresh token отсутствует.");
-  
-    const response = await API.post("/users/refresh-token", { token: refreshToken });
-  
-    const newAccessToken = response.data.accessToken;
-    localStorage.setItem("accessToken", newAccessToken);
-  
-    return newAccessToken;
-  };
   
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, login, logout, isAuthenticated }}>
       {children}
     </AuthContext.Provider>
   );

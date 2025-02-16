@@ -13,7 +13,9 @@ const CreateActivity = () => {
         rating_points: '',
         currency_reward: '',
         status: '',
+        coach: '',
     });
+    
 
     const [isGymOpen, setIsGymOpen] = useState(false);
 
@@ -52,12 +54,21 @@ const CreateActivity = () => {
                 rating_points: '',
                 currency_reward: '',
                 status: '',
+                coach: '' // Добавляем поле для выбора тренера
             });
         } catch (error) {
             console.error('Error creating activity:', error);
             alert(error.response?.data?.message || 'Failed to create activity');
         }
     };
+
+    const trainers = [
+        'Aleksandrs Aleksejenko',
+        'Nastja Kožukovska',
+        'Iļja Kožukovskis',
+        'Viktorija Dangele',
+        'Iļja Plonskis'
+    ];
 
     const toggleGymState = async () => {
         try {
@@ -155,6 +166,13 @@ const CreateActivity = () => {
                     <option value="events">Мероприятия</option>
                     <option value="Others">Другое</option>
                 </select>
+                
+                <select name="coach" value={formData.coach} onChange={handleChange} required>
+                <option value="">Выберите тренера</option>
+                {trainers.map(trainer => (
+                    <option key={trainer} value={trainer}>{trainer}</option>
+                ))}
+            </select>
                 <button type="submit">Create</button>
             </form>
             <div className="gym-toggle">

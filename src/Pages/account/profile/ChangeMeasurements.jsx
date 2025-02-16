@@ -43,6 +43,20 @@ export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsH
       };
       fetchProfile();
   }, []);
+  useEffect(() => {
+    const fetchProfile = async () => {
+      const userId = localStorage.getItem('userId');
+      try {
+        const response = await API.get(`/users/${userId}/profile`);
+        setProfileData(response.data);
+      } catch (error) {
+        console.error('Ошибка при получении данных профиля:', error);
+      }
+    };
+  
+    fetchProfile();
+  }, [localStorage.getItem('userId')]); // Следим за изменениями userId
+  
   
     
       const handleChange = (e) => {
@@ -159,6 +173,7 @@ export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsH
       if (!profileData) {
         return <div>Загрузка...</div>;
       }
+      
   
     return (
       <div className="modal-overlay" onClick={closeModal}>

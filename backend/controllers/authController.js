@@ -1,6 +1,52 @@
+const nodemailer = require('nodemailer');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const pool = require('../db');
+const crypto = require('crypto'); // ✅ Импортируем crypto
+
+const FighterBoys = [
+  "/static/avata-img/Avatar-boy-1-removebg-preview.png",
+  "/static/avata-img/Avatar-boy-2-removebg-preview.png",
+  "/static/avata-img/Avatar-boy-3.png",
+  "/static/avata-img/Avatar-boy-4.png",
+  "/static/avata-img/Avatar-boy-5.png",
+  "/static/avata-img/Avatar-boy-6.png",
+  "/static/avata-img/Avatar-boy-7.png"
+];
+
+const FighterGirls = [
+  "/static/avata-img/Avatar-girl-1-removebg-preview.png",
+  "/static/avata-img/Avatar-girl-2-removebg-preview.png",
+  "/static/avata-img/Avatar-girl-3-removebg-preview.png",
+  "/static/avata-img/Avatar-girl-4.png",
+  "/static/avata-img/Avatar-girl-5.png"
+];
+
+
+// Конфигурация почтового сервера
+const transporter = nodemailer.createTransport({
+  service: 'gmail', 
+  auth: {
+      user: 'funcatcherslv@gmail.com', // Укажите вашу почту
+      pass: 'fkjc qgza bkxr fpvt' // Укажите пароль или используйте App Password (рекомендовано)
+  }
+});
+
+// Функция отправки email с паролем
+const sendEmail = async (email, password) => {
+  try {
+      await transporter.sendMail({
+          from: 'funcatcherslv@gmail.com',
+          to: email,
+          subject: 'Ваш пароль от аккаунта',
+          text: `Здравствуйте!\n\nВаш пароль: ${password}\n\nПожалуйста, сохраните его в безопасном месте.`
+      });
+      console.log(`Email отправлен на ${email}`);
+  } catch (error) {
+      console.error('Ошибка отправки email:', error);
+  }
+};
+
 
 // Регистрация пользователя
 const registerUser = async (req, res) => {
@@ -50,6 +96,9 @@ const registerUser = async (req, res) => {
               profile_picture
           ]
       );
+      // Отправка email с паролем
+      await sendEmail(email, password);
+
       console.log('Полученные данные:', {
         username,
         email,
@@ -76,82 +125,118 @@ const registerUser = async (req, res) => {
 
 // Логин пользователя
 const generateAccessToken = (user) => {
-    return jwt.sign(user, process.env.JWT_SECRET, { expiresIn: '1h' });
-  };
-  
-  const generateRefreshToken = (user) => {
-    return jwt.sign(user, process.env.JWT_REFRESH_SECRET, { expiresIn: '7d' });
+    return jwt.sign(user, process.env.JWT_SECRET);
   };
 
   const loginUser = async (req, res) => {
     const { username, password } = req.body;
   
     try {
-      const user = await pool.query('SELECT * FROM users WHERE username = $1', [username]);
+      console.log(`🔍 [DEBUG] Попытка входа: ${username}`);
   
-      if (user.rows.length === 0) {
+      const userQuery = await pool.query('SELECT * FROM users WHERE username = $1', [username]);
+  
+      if (userQuery.rows.length === 0) {
+        console.log(`❌ [ERROR] Пользователь не найден: ${username}`);
         return res.status(404).json({ message: 'Пользователь не найден' });
       }
   
-      const validPassword = await bcrypt.compare(password, user.rows[0].password);
+      const user = userQuery.rows[0]; 
+  
+      const validPassword = await bcrypt.compare(password, user.password);
       if (!validPassword) {
+        console.log(`❌ [ERROR] Неверный пароль для: ${username}`);
         return res.status(401).json({ message: 'Неверный пароль' });
       }
   
-      const payload = { id: user.rows[0].id, role: user.rows[0].role };
-
+      const payload = { id: user.id, role: user.role };
       const accessToken = generateAccessToken(payload);
-      const refreshToken = generateRefreshToken(payload);
-
-      // Сохранение refreshToken в базе данных
-      await pool.query('UPDATE users SET refresh_token = $1 WHERE id = $2', [refreshToken, user.rows[0].id]);
-
-      res.json({ 
-        token: accessToken, 
-        refreshToken, 
-        id: user.rows[0].id, 
-        role: user.rows[0].role // Добавляем роль
-    });
+  
+      // 🔍 Проверка данных пользователя
+      console.log(`✅ [DEBUG] Пользователь: ${user.username}, ID: ${user.id}, Gender: ${user.gender}`);
+  
+      let avatarList = FighterBoys; 
+      if (user.gender && user.gender.toLowerCase() === "sieviete") {
+        avatarList = FighterGirls; 
+      }
+  
+      let profile_picture = user.profile_picture;
+  
+      if (!profile_picture) {
+        profile_picture = avatarList[user.id % avatarList.length]; // Убираем лишний /static/avata-img/
+    
+        console.log(`🔄 [DEBUG] Присваиваем новую аватарку: ${profile_picture} для ${user.username}`);
+    
+        try {
+            profile_picture = profile_picture.replace('//static/avata-img/', '/static/avata-img/');
+    
+            const updateResult = await pool.query(
+                "UPDATE users SET profile_picture = $1 WHERE id = $2 RETURNING profile_picture",
+                [profile_picture, user.id]
+            );
+    
+            if (updateResult.rows.length > 0) {
+                profile_picture = updateResult.rows[0].profile_picture;
+                console.log(`✅ [DEBUG] Аватарка сохранена в БД: ${profile_picture}`);
+            } else {
+                console.error("❌ [ERROR] Ошибка при обновлении аватарки в БД!");
+            }
+        } catch (err) {
+            console.error("❌ [ERROR] Ошибка при обновлении аватарки:", err.message);
+        }
+    } else {
+        console.log(`✅ [DEBUG] У пользователя уже есть аватарка: ${profile_picture}`);
+    }
+    
+  
+      res.json({
+        token: accessToken,
+        id: user.id,
+        role: user.role,
+        profile_picture
+      });
+  
+      console.log(`✅ [DEBUG] Успешный вход: ${username}, аватарка: ${profile_picture}`);
+  
     } catch (err) {
-      console.error('Ошибка при входе:', err);
+      console.error('❌ [ERROR] Ошибка при входе:', err);
       res.status(500).json({ message: 'Ошибка сервера' });
     }
   };
   
-
-
-  const refreshToken = async (req, res) => {
-  const { token } = req.body;
-
-  if (!token) {
-    return res.status(401).json({ message: 'No token provided' });
-  }
-
+  // Восстановление пароля
+const forgotPassword = async (req, res) => {
   try {
-    const user = await pool.query('SELECT * FROM users WHERE refresh_token = $1', [token]);
+      const { username, email } = req.body;
 
-    if (user.rows.length === 0) {
-      return res.status(403).json({ message: 'Invalid refresh token' });
-    }
+      // Проверяем, существует ли пользователь с таким логином и email
+      const userQuery = await pool.query('SELECT * FROM users WHERE username = $1 AND email = $2', [username, email]);
 
-    jwt.verify(token, process.env.JWT_REFRESH_SECRET, (err, decoded) => {
-      if (err) {
-        return res.status(403).json({ message: 'Invalid refresh token' });
+      if (userQuery.rows.length === 0) {
+          return res.status(404).json({ message: 'Пользователь не найден. Проверьте введенные данные.' });
       }
 
-      const payload = { id: decoded.id, role: decoded.role };
-      const newAccessToken = generateAccessToken(payload);
+      const user = userQuery.rows[0];
 
-      res.json({ accessToken: newAccessToken });
-    });
-  } catch (err) {
-    console.error('Ошибка при обновлении токена:', err);
-    res.status(500).json({ message: 'Server error' });
+      // Генерация нового случайного пароля (8 символов)
+      const newPassword = crypto.randomBytes(4).toString('hex');
+
+      // Хешируем новый пароль перед сохранением
+      const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+      // Обновляем пароль в базе данных
+      await pool.query('UPDATE users SET password = $1 WHERE id = $2', [hashedPassword, user.id]);
+
+      // Отправляем новый пароль на email
+      await sendEmail(user.email, newPassword);
+
+      res.json({ message: 'Новый пароль отправлен на вашу почту.' });
+  } catch (error) {
+      console.error('Ошибка при восстановлении пароля:', error);
+      res.status(500).json({ message: 'Ошибка сервера. Попробуйте позже.' });
   }
 };
 
 
-  
-  
 
-module.exports = { registerUser, loginUser, refreshToken };
+module.exports = { registerUser, loginUser, generateAccessToken, forgotPassword  };

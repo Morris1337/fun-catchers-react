@@ -1,6 +1,7 @@
 const express = require('express');
 const WebSocket = require('ws');
 const http = require('http'); // Добавляем HTTP-сервер
+const path = require('path');
 
 
 const cron = require('node-cron');
@@ -9,11 +10,32 @@ const postRoutes = require('./routes/posts'); // Импорт маршрута �
 const authenticateToken = require('./middleware/authenticateToken');
 const redis = require('redis');
 const client = redis.createClient();
+// const { forgotPassword } = require('./controllers/authController');
 
+// const router = express.Router();
 const app = express();
+// console.log("🔍 [DEBUG] Токен в запросе:", req.headers.authorization);
+
+// const cookieParser = require('cookie-parser');
+// app.use(cookieParser());
+
+app.use((req, res, next) => {
+  // console.log(`🔍 [DEBUG] Входящий запрос: ${req.method} ${req.url}`); 
+  // console.log("🔍 [DEBUG] Токен     в запросе:", req.headers.authorization);
+  next();
+});
 
 app.use('/uploads', express.static('uploads'));
+app.use('/static/avatars', express.static(path.resolve(__dirname, 'avata-img', 'img')));
 
+// Проверяем, доступны ли файлы
+app.get('/debug-avatar/:filename', (req, res) => {
+  const filePath = path.join(__dirname, 'avata-img', 'img', req.params.filename);
+  res.sendFile(filePath);
+});
+
+
+// app.post('/api/users/forgot-password', forgotPassword);
 // Разрешаем CORS для фронтенда
 const cors = require('cors');
 
@@ -45,7 +67,11 @@ app.get('/', (req, res) => {
 // Подключение маршрутов (ниже мы создадим файлы в директории routes)
 // const userRoutes = require('./routes/users');
 app.use('/api/users', userRoutes);
+console.log("✅ userRoutes загружены!");
 app.use('/api/posts', postRoutes); // Подключение маршрута для постов
+const { switchAccount } = require('./controllers/userController')
+app.post('/api/users/switch-account', switchAccount);
+
 
 // Определяем порт для сервера
 const PORT = process.env.PORT || 3001;
@@ -96,8 +122,7 @@ app.use((req, res, next) => {
 
 const activitiesRouter = require('./routes/activities');
 app.use('/api/activities', activitiesRouter);
-
-
+app.use('/static/avata-img', express.static('/var/www/backend/avata-img/img'));
 
 cron.schedule('*/1 * * * *', async () => {
   const client = await pool.connect();

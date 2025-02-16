@@ -1,5 +1,6 @@
 import './App.css';
 import { HashRouter, Route, Routes, Navigate } from 'react-router-dom';
+import { UserProvider } from "../src/Context/UserContext"; // Подключаем контекст
 import Header from './Components/Header/Header';
 import Main from './Components/Main/Main';
 import Footer from './Components/Footer/Footer';
@@ -17,9 +18,10 @@ import UserPostProfile from './Pages/account/Publikacija/UserPost/UserPostProfil
 import Activities from './Pages/account/activityes/Activities';
 import AdminPanel from './Pages/account/adminPanel/AdminPanel';
 import CreateActivity from './Pages/account/activityes/CreateActivity';
+import ForgotPassword from './Pages/account/LogIn/ForgotPassword';
 function App() {
   return (
-    <>
+    <UserProvider>
       <HashRouter>
       <AuthProvider>
         <Header />
@@ -34,6 +36,7 @@ function App() {
           <Route path='/rate' element={<Rate />} />
           <Route path='/login' element={<Login />} />
           <Route path='/register' element={<Register/>} />
+          <Route path='/forgotPassword' element={<ForgotPassword/>}/>
           <Route path="/account" element={<Account />}>
             <Route path="profile/:id" element={<Profile />}>
               <Route path='userPostProfile' element={<UserPostProfile/>}/>
@@ -49,7 +52,7 @@ function App() {
         <Footer />
         </AuthProvider>
       </HashRouter>
-    </>
+    </UserProvider>
   );
 }
 

@@ -1,60 +1,123 @@
-.container-account{
-    .button-account-menu {
-        position: fixed;
-        z-index: 1000;
-        display: block;
-        background-color: #004700a1; // Основной цвет кнопки
-        color: white; // Цвет текста
-        border: none; // Убираем границу
-        padding: 10px 20px; // Внутренние отступы
-        margin: 10px 0; // Внешние отступы
-        font-size: 16px; // Размер шрифта
-        cursor: pointer; // Курсор при наведении
-        border-radius: 5px; // Закругленные углы
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); // Тень
+.container-account {
+    position: relative;
+    // display: flex;
+    width: 100%;
+}
 
-        &:hover {
-            background-color: #003b00; // Цвет кнопки при наведении
-        }
+// Оболочка для меню и кнопки
+.menu-container {
+    position: fixed;
+    top: 0;
+    left: -280px; // Скрыто за экраном
+    width: 280px;
+    height: 100vh;
+    background: rgba(0, 50, 0, 0.95);
+    border-radius: 0 10px 10px 0;
+    box-shadow: 4px 0 10px rgba(0, 0, 0, 0.3);
+    transition: left 0.4s ease-in-out;
+    z-index: 1000;
 
-        &:active {
-            background-color: #002a00; // Цвет кнопки при нажатии
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); // Тень при нажатии
-        }
-
-        &:focus {
-            outline: none; // Убираем обводку при фокусе
-            box-shadow: 0 0 0 3px rgba(0, 71, 0, 0.5); // Обводка при фокусе
-        }
+    &.open {
+        left: 0;
     }
-    .block-profile-menu{
-        // margin-top: -50px;
-        width: 150px;
-        color: white;
-        position: fixed;
-        background: #004700a1;
-        height: 100%;
-        ul{
-            margin-top: 50px;
-            padding-inline-start: 10px;
-            li{
-                list-style: none;
-                cursor: pointer;
+}
+
+// Кнопка в меню
+.button-account-menu {
+    position: absolute;
+    top: 50%;
+    right: -50px; // Выходит за край меню
+    background: linear-gradient(135deg, #4CAF50, #2E7D32);
+    color: white;
+    font-size: 18px;
+    font-weight: bold;
+    padding: 12px 15px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: right 0.4s ease-in-out, background 0.3s ease-in-out;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+
+    &:hover {
+        background: linear-gradient(135deg, #66bb6a, #388e3c);
+        box-shadow: 0 6px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    &:active {
+        transform: scale(0.95);
+    }
+}
+
+// Когда меню открывается, кнопка двигается внутрь
+.menu-container.open .button-account-menu {
+    // right: 10px;
+}
+
+// Список меню
+.block-profile-menu {
+    padding: 60px 20px 20px; // Добавляем отступ сверху для кнопки
+    display: flex;
+    flex-direction: column;
+
+    ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+
+        li {
+            background: linear-gradient(135deg, #ffffff, #e0e0e0);
+            padding: 12px;
+            text-align: center;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease-in-out;
+
+            &:hover {
+                background: linear-gradient(135deg, #d0d0d0, #bdbdbd);
+                transform: scale(1.05);
             }
         }
-        }
-    
-    .block-profile-content{
-        display: contents;
-        // width: 1200px;
-        align-items: center;
-    }
-    @media screen and (max-width: 420px) {
-        .button-account-menu{
-            margin-top: 60% ;
+
+        .logout {
+            background: linear-gradient(135deg, #d32f2f, #b71c1c);
+            color: white;
+
+            &:hover {
+                background: linear-gradient(135deg, #e53935, #c62828);
+            }
         }
     }
 }
+
+// Адаптация для мобильных устройств
+@media (max-width: 768px) {
+    .menu-container {
+        width: 90%;
+        left: -100%;
+        transition: left 0.4s ease-in-out;
+
+        &.open {
+            left: 5%;
+        }
+    }
+
+    .button-account-menu {
+        right: -90px;
+        top: 50%;
+        // transform: translateY(-50%);
+        transition: top 0.4s ease-in-out, right 0.4s ease-in-out;
+    }
+
+    .menu-container.open .button-account-menu {
+        right: 10px;
+        top: 1%;
+    }
+}
+
 
 .sidebar {
     position: fixed;
