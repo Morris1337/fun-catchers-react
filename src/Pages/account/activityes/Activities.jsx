@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
+import { UserContext } from '../../../Context/UserContext';
 import ParticipantsModal from './participantsModal/ParticipantsModal';
 import API from '../../../utils/api';
 import imgGym from './img/GYM.jpg';
@@ -18,6 +19,10 @@ const Activities = () => {
     const [gymState, setGymState] = useState(null);
     const [isJoined, setIsJoined] = useState(false);
     const [activeTab, setActiveTab] = useState('upcoming'); // По умолчанию "Предстоящие"
+
+    const { user } = useContext(UserContext);
+    const userId = user?.id;
+
 
     const getGymState = async () => {
         try {
@@ -99,6 +104,7 @@ const Activities = () => {
     // Получение списка активностей
     // Загрузка активностей
     const fetchActivities = async () => {
+        if (!user?.id) return;
         try {
             const response = await API.get('/activities', {
                 headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
@@ -149,9 +155,10 @@ const Activities = () => {
 
     // Подтверждение или отклонение участия
     const updateParticipation = async (userId, activityId, isChecked) => {
+        console.log('Отправляем данные:', { userId, activityId, attended: isChecked }); // ✅ Проверяем данные перед отправкой
         try {
             // Отправляем запрос на сервер
-            const response = await API.post('/activities/confirm', {
+            const response = await API.post('/activities/confirm',{
                 activityId,
                 userId,
                 attended: isChecked, // Состояние чекбокса
@@ -347,6 +354,10 @@ const Activities = () => {
         // Сортировка по времени начала (ближайшие сверху)
         return filtered.sort((a, b) => new Date(a.start_time) - new Date(b.start_time));
     };
+
+    // if (!activity) {
+    //     return <div className="downloads">Загрузка...</div>;
+    //   }
     
 
     return (
@@ -424,19 +435,23 @@ const Activities = () => {
             {activitiesForDate.map(activity => (
                 <div key={activity.id} style={{ backgroundColor: getStatusColor(activity), margin: '10px', padding: '10px', borderRadius: '5px' }}>
                     <h2 onClick={() => fetchParticipants(activity.id)}>{activity.title}</h2>
-                    <p>Тренер: {activity.coach}</p>
+                    <p>Treneris: {activity.coach}</p>
                     <div>
                         <p>Reitings: {activity.rating_points}</p>
                         <p>Funs: {activity.currency_reward}</p>
                     </div>
                     <p>{activity.description}</p>
-                    <p>{activity.participants_count}/{activity.max_participants || '∞'} Pievienots</p>
+                    <p>Pievienojas {activity.participants_count}/{activity.max_participants || '∞'}</p>
                     <p>Sākums: {new Date(activity.start_time).toLocaleString()}</p>
-                    <p>Beigums: {new Date(activity.end_time).toLocaleString()}</p>
+                    <p>Beigas: {new Date(activity.end_time).toLocaleString()}</p>
                     {activity.userJoined ? (
                         <button className="activity-button leave" onClick={() => leaveActivity(activity.id)}>Atcelt dalību</button>
                     ) : (
-                        <button className="activity-button join"  onClick={() => joinActivity(activity.id)} disabled={activity.participants_count >= activity.max_participants}>
+                        <button 
+                            className="activity-button join"  
+                            onClick={() => joinActivity(activity.id)} 
+                            disabled={(activity.max_participants > 0 && activity.participants_count >= activity.max_participants) || new Date(activity.start_time) - new Date() <= 3600000}
+                            >
                             Pievienoties
                         </button>
                     )}

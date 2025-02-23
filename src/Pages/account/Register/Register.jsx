@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 import API from '../../../utils/api';
 import '../Settings/settings.scss'
 
@@ -15,13 +16,44 @@ const Register = () => {
         gender: '',
         weight: '',
         macibu_darba_vieta: '',
-        body_measurements: [],
+        body_measurements: [
+            { type: "Neck", value: 0, date: new Date().toISOString() },
+            { type: "Biceps Left", value: 0, date: new Date().toISOString() },
+            { type: "Biceps Right", value: 0, date: new Date().toISOString() },
+            { type: "Forearm Left", value: 0, date: new Date().toISOString() },
+            { type: "Forearm Right", value: 0, date: new Date().toISOString() },
+            { type: "Bust volume", value: 0, date: new Date().toISOString() },
+            { type: "Waist size", value: 0, date: new Date().toISOString() },
+            { type: "Abdominal volume", value: 0, date: new Date().toISOString() },
+            { type: "Hips", value: 0, date: new Date().toISOString() },
+            { type: "Hip volume Left", value: 0, date: new Date().toISOString() },
+            { type: "Hip volume Right", value: 0, date: new Date().toISOString() },
+            { type: "Caviar volume Left", value: 0, date: new Date().toISOString() },
+            { type: "Caviar volume Right", value: 0, date: new Date().toISOString() },
+        ],
         nodarbibas: [],
         profile_picture: null,
     });
+    const [errors, setErrors] = useState({});
+    const navigate = useNavigate();
 
       const [isModalOpen, setIsModalOpen] = useState(false); // Состояние модального окна
       const options = ['Kick-boxing', 'Boxing', 'Taekwondo', 'Fitness', 'Gym'];
+
+          // Функция валидации перед отправкой формы
+    const validateForm = () => {
+        let newErrors = {};
+        if (!formData.username) newErrors.username = "Ievadiet lietotājvārdu";
+        if (!formData.email) newErrors.email = "Ievadiet e-pastu";
+        else if (!/\S+@\S+\.\S+/.test(formData.email)) newErrors.email = "Nederīgs e-pasts";
+        if (!formData.password) newErrors.password = "Ievadiet paroli";
+        if (!formData.gender) newErrors.gender = "Izvēlieties dzimumu";
+        if (!formData.birth_date) newErrors.birth_date = "Norādiet dzimšanas datumu";
+        if (!formData.weight || isNaN(formData.weight)) newErrors.weight = "Ievadiet derīgu svaru";
+
+        setErrors(newErrors);
+        return Object.keys(newErrors).length === 0; // true, если ошибок нет
+    };
 
 
       // Обработка изменения чекбоксов
@@ -39,6 +71,8 @@ const Register = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!validateForm()) return; // Прерываем, если есть ошибки
+
         const formDataToSend = new FormData();
         Object.keys(formData).forEach((key) => {
             if (key === 'profile_picture' && formData.profile_picture) {
@@ -59,43 +93,31 @@ const Register = () => {
         try {
             const response = await API.post('/users/register', formData);
             console.log(response.data);
-            alert('Registration successful!');
+            if(response.status === 200) {
+                navigate('/account/login');
+            }
         } catch (err) {
             console.error(err.response ? err.response.data : err.message);
-            alert('Registration failed. Please try again.');
-        }
+            if (err.response && err.response.data) {
+                setErrors(err.response.data); // Если сервер вернул ошибки, отображаем их
+            } else {
+                alert('Reģistrācijas kļūda. Mēģiniet vēlreiz.');
+            }        }
     };
 
     const handleMeasurementsChange = (e, type) => {
-        const updatedMeasurements = [...formData.body_measurements];
-        const index = updatedMeasurements.findIndex(m => m.type === type);
-    
-        if (index !== -1) {
-            updatedMeasurements[index].value = e.target.value;
-            updatedMeasurements[index].date = new Date().toISOString();
-        } else {
-            updatedMeasurements.push({ type, value: e.target.value, date: new Date().toISOString() });
-        }
-    
-        setFormData({ ...formData, body_measurements: updatedMeasurements });
+        setFormData(prevFormData => {
+            const updatedMeasurements = prevFormData.body_measurements.map(m =>
+                m.type === type ? { ...m, value: parseFloat(e.target.value), date: new Date().toISOString() } : m
+            );
+            return { ...prevFormData, body_measurements: updatedMeasurements };
+        });
     };
     
-    
-
     return (
         <div>
             <h2>Register</h2>
             <form className="settings-container" onSubmit={handleSubmit}> 
-                 {/* <div>
-                    <label htmlFor="profile_picture">Загрузить аватарку</label>
-                    <input
-                        type="file"
-                        name="profile_picture"
-                        accept="image/*"
-                        onChange={(e) => setFormData({ ...formData, profile_picture: e.target.files[0] })}
-                    />
-                </div> */}
-
                 <div>
                     <label htmlFor="">Lietotājvārds</label>
                     <input step="0.1" min="0" type="text" name="username" placeholder="Username" onChange={handleChange} required />
@@ -106,19 +128,19 @@ const Register = () => {
                 </div>
                 <div>
                     <label htmlFor="">Talrunis</label>
-                    <input step="0.1" min="0" type="text" name="phone" onChange={handleChange}/>
+                    <input step="0.1" min="0" type="text" name="phone" placeholder="+371 12345678" onChange={handleChange}/>
                 </div>
                 <div>
                     <label htmlFor="">Vārds</label>
-                    <input step="0.1" min="0" type="text" name="first_name" onChange={handleChange}/>
+                    <input step="0.1" min="0" type="text" name="first_name" placeholder="Name" onChange={handleChange}/>
                 </div>
                 <div>
                     <label htmlFor="">Uzvārds</label>
-                    <input step="0.1" min="0" type="text" name="last_name" onChange={handleChange}/>
+                    <input step="0.1" min="0" type="text" name="last_name" placeholder="Surename" onChange={handleChange}/>
                 </div>
                 <div>
                     <label htmlFor="">Parole</label>
-                    <input step="0.1" min="0" type="password" name="password" placeholder="Password" onChange={handleChange} required />
+                    <input step="0.1" min="0" type="password" name="password" placeholder="pass1234" onChange={handleChange} required />
                 </div>
                 <div>
                     <label htmlFor="">Dzimšanas datums</label>
@@ -134,7 +156,7 @@ const Register = () => {
                 </div>
                 <div>
                     <label htmlFor="">Mācību/Darba vieta</label>
-                    <input type="text" name="macibu_darba_vieta" onChange={handleChange}/>
+                    <input type="text" name="macibu_darba_vieta" placeholder="School Nr. 1" onChange={handleChange}/>
                 </div>
                 <div>
                     <label htmlFor="">Nodarbības</label>

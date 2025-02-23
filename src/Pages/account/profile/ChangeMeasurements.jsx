@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import "./profile.scss"
 import API from '../../../utils/api';
+import { UserContext } from '../../../Context/UserContext';
+
 
 export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsHistory }) {
     const [profileData, setProfileData] = useState({
@@ -14,6 +16,8 @@ export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsH
         weight: "",
         body_measurements: [], // Значение по умолчанию как пустой массив
       });
+      const { user } = useContext(UserContext);
+      const userId = user?.id;
 
       const refreshToken = async () => {
         try {
@@ -45,7 +49,9 @@ export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsH
   }, []);
   useEffect(() => {
     const fetchProfile = async () => {
-      const userId = localStorage.getItem('userId');
+      if (!user?.id) return;
+      const userId = user?.id;
+      // const userId = localStorage.getItem('userId');
       try {
         const response = await API.get(`/users/${userId}/profile`);
         setProfileData(response.data);

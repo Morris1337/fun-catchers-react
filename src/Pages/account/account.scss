@@ -91,6 +91,123 @@
             }
         }
     }
+    .trainer-menu, .activities-menu {
+        cursor: pointer;
+        font-weight: bold;
+        background: #f4f4f4;
+        border-radius: 8px;
+        transition: background 0.3s ease;
+        &:hover {
+            background: #e0e0e0;
+        }
+        .submenu {
+            list-style: none;
+            // padding: 0;
+            margin: 5px 0 0 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-in-out;
+    
+            li {
+                background: #ffffff;
+                padding: 10px;
+                border-radius: 8px;
+                margin: 5px 0;
+                box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.1);
+                text-align: center;
+                font-weight: bold;
+                cursor: pointer;
+                transition: background 0.3s ease, transform 0.2s ease;
+                &li {
+                    background: #ffffff;
+                    padding: 10px;
+                    border-radius: 8px;
+                    margin: 5px 0;
+                    box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.1);
+                    text-align: center;
+                    font-weight: bold;
+                    cursor: pointer;
+                    transition: background 0.3s ease, transform 0.2s ease;
+                }
+            }
+            &.open {
+                max-height: 200px; // Достаточно для всех пунктов
+            }
+        }
+    }
+    // .submenu {
+    //     max-height: 0;
+    //     overflow: hidden;
+    //     transition: max-height 0.3s ease-in-out;
+    //     &.open {
+    //         max-height: 200px; // Достаточно для всех пунктов
+    //     }
+    // }
+    
+    // 🔥 Плавное раскрытие списка аккаунтов
+    .account-switch-section {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.5s ease-in-out, opacity 0.5s ease-in-out;
+        opacity: 0;
+
+        &.open {
+            max-height: 500px;
+            opacity: 1;
+        }
+    }
+
+    // 🔥 Плавное появление формы добавления аккаунта
+    .add-account-form {
+        max-height: 0;
+        overflow: hidden;
+        opacity: 0;
+        transition: max-height 0.4s ease-in-out, opacity 0.4s ease-in-out;
+        
+        &.open {
+            max-height: 150px;
+            opacity: 1;
+            
+        }
+    }
+    .submenu-coach, .submenu-activities {
+        display: none;
+        max-height: 0;
+        overflow: hidden;
+        opacity: 0;
+        transform: scaleY(0);
+        transform-origin: top;
+        transition: max-height 0.3s ease-in-out, opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+        li {
+            background: #ffffff;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 5px 0;
+            box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s ease, transform 0.2s ease;
+            &li {
+                background: #ffffff;
+                padding: 10px;
+                border-radius: 8px;
+                margin: 5px 0;
+                box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.1);
+                text-align: center;
+                font-weight: bold;
+                cursor: pointer;
+                transition: background 0.3s ease, transform 0.2s ease;
+            }
+        }
+        &.open {
+            display: block;
+            max-height: 50px; /* Укажите реальную высоту блока */
+            opacity: 1;
+            transform: scaleY(1);
+            text-align: justify;
+        }
+    }
 }
 
 // Адаптация для мобильных устройств

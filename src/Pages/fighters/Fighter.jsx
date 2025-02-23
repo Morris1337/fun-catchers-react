@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import FighterCard from './FighterCard/FighterCard'; // Импорт вашего компонента
 import FilterModal from './FilterModal';
+import { useNavigate } from 'react-router-dom';
+
 import './fighter.scss';
 
 export default function Fighter() {

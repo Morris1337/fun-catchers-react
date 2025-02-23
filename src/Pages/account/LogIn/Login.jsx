@@ -1,18 +1,28 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useContext } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import API from '../../../utils/api';
+import { UserContext } from '../../../Context/UserContext';
 import './login.scss'
 
-const Login = ({ closeModal }) => {
+const Login = ({ closeModal, redirectPath = '/account' }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
+  const { loginUser } = useContext(UserContext); // ✅ Используем loginUser
+
+
+    // Получаем путь, с которого пользователь был перенаправлен, или по умолчанию на "/account"
+    // const redirectPath = location.state?.from || "/account";
 
   const handleLogin = async (e) => {
     e.preventDefault();
     try {
         const response = await API.post('/users/login', { username, password });  
         const { token, role, id } = response.data;
+
+        loginUser(id, role, token); // ✅ Обновляем UserContext без перезагрузки
+
 
         if (!token) {
           console.warn("⚠️ Сервер не отправил accessToken, но продолжаем...");
@@ -22,7 +32,11 @@ const Login = ({ closeModal }) => {
         localStorage.setItem('userId', id);
         localStorage.setItem('role', role);
 
-        navigate(`/account/profile/${id}`);
+      // Если пользователь пришел с определенной страницы — возвращаем его туда
+      // Если нет — отправляем его в профиль
+      const redirectPath = location.state?.from || `/account/profile/${id}`;
+
+        navigate(redirectPath, { replace: true }); // ✅ Перенаправление после авторизации
         closeModal();
     } catch (err) {
         console.error('Ошибка при входе:', err.response?.data || err.message);

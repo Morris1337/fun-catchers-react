@@ -29,39 +29,26 @@ export default function Profile() {
   const [openModalUpdate, setOpenModalUpdate] = useState(false)
 
   // const userId = id || localStorage.getItem('userId');
-  const { user, forceUpdate } = useContext(UserContext);
+  const { user} = useContext(UserContext);
   const userId = user?.id;
 
 // Fetch Profile Data when User or ID changes
 useEffect(() => {
   const fetchProfile = async () => {
       try {
-          const response = await API.get(`/users/${user?.id}`);
-          console.log("🔍 Данные профиля:", response.data); // <-- Выводим в консоль
+          const response = await API.get(`/users/${id}`); // Используем ID из URL
+          // console.log("🔍 Данные профиля:", response.data);
           setProfileData(response.data);
       } catch (error) {
           console.error("Ошибка загрузки профиля:", error);
       }
   };
 
-  if (user?.id) fetchProfile();
-}, [user]);  // Теперь профиль обновляется при смене аккаунта
+  if (id) {
+      fetchProfile();
+  }
+}, [id]); // Теперь useEffect будет обновляться при изменении id в URL
 
-// useEffect(() => {
-//   const refreshToken = async () => {
-//       try {
-//           const response = await API.post('/users/refresh-token', { refresh_token: localStorage.getItem('refreshToken') });
-//           if (response.data.accessToken) {
-//               localStorage.setItem('accessToken', response.data.accessToken);
-//           }
-//       } catch (error) {
-//           console.error('Ошибка обновления токена:', error);
-//       }
-//   };
-
-//   const interval = setInterval(refreshToken, 10 * 60 * 1000); // Обновление токена каждые 10 минут
-//   return () => clearInterval(interval);
-// }, []);
 
   socket.onopen = () => {
     console.log('Подключение к WebSocket установлено');
@@ -217,36 +204,48 @@ useEffect(() => {
     }
 }, [user]);  // Теперь useEffect перезапустится при смене user
 useEffect(() => {
-  console.log("🔍 [DEBUG] Загруженные данные профиля:", profileData);
+  // console.log("🔍 [DEBUG] Загруженные данные профиля:", profileData);
 }, [profileData]);
 
-
-  if (!profileData) {
-    return <div>Загрузка...</div>;
+const fetchStatistics = async (userId) => {
+  try {
+      console.log(`📡 Загружаем статистику для пользователя ID: ${userId}`);
+      const response = await API.get(`/activities/statistics?userId=${userId}`, {
+          headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+      });
+      setStatistics(response.data);
+  } catch (error) {
+      console.error(`❌ Ошибка загрузки статистики пользователя ${userId}:`, error);
   }
-
-  const fetchStatistics = async () => {
-    try {
-        const response = await API.get('/activities/statistics', {
-            headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
-        });
-        setStatistics(response.data);
-    } catch (error) {
-        console.error('Ошибка загрузки статистики:', error);
-    }
 };
 
-
-const fetchMonthlyStats = async () => {
+const fetchMonthlyStats = async (userId) => {
   try {
-      const response = await API.get('/activities/statistics/monthly', {
+      console.log(`📊 Загружаем месячную статистику для пользователя ID: ${userId}`);
+      const response = await API.get(`/activities/statistics/monthly?userId=${userId}`, {
           headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
       });
       setMonthlyStats(response.data);
   } catch (error) {
-      console.error('Ошибка загрузки месячной статистики:', error);
+      console.error(`❌ Ошибка загрузки месячной статистики пользователя ${userId}:`, error);
   }
 };
+
+
+useEffect(() => {
+  if (!id) return; // Проверяем, что ID есть
+  setStatistics(null); // Очищаем старые данные перед загрузкой новых
+  fetchStatistics(id);
+  fetchMonthlyStats(id);
+}, [id]); // useEffect срабатывает при изменении id
+
+
+
+  if (!profileData) {
+    return <div className="downloads">Загрузка...</div>;
+  }
+
+
 
 const handleBarClick = () => {
   if (statistics) {
@@ -395,7 +394,7 @@ return (
                 </Modal>
             </div>
             <p>Nodarbības: {profileData.nodarbibas}</p>
-            <p>ID: {id}</p>
+            <p>ID: {profileData.id}</p>
             <p></p>
           </div>
         </div>

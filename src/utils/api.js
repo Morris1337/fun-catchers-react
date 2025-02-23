@@ -1,10 +1,13 @@
 import axios from 'axios';
+import { useAuth } from '../Context/AuthContext';
+
 
 const API = axios.create({
   baseURL: 'https://fc-server.zapto.org/api/',
   withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
 });
+
 
 // ✅ Перехватчик запросов: добавляет accessToken в заголовок
 API.interceptors.request.use(
@@ -16,7 +19,6 @@ API.interceptors.request.use(
       return config; // ❌ Не выбрасываем ошибку, а продолжаем без токена
     }
     
-
     config.headers.Authorization = `Bearer ${token}`;
     return config;
   },
@@ -29,10 +31,8 @@ API.interceptors.response.use(
   async (error) => {
     if (error.response?.status === 401) {
       console.error('❌ Access token недействителен. Требуется повторный вход.');
-      localStorage.removeItem("accessToken");
-      localStorage.removeItem("userId");
-      localStorage.removeItem("userRole");
-            // window.location.href = '/login'; // Перенаправляем на страницу входа
+      const { setShowReauthModal } = useAuth();
+      setShowReauthModal(true); // Открываем модальное окно      logout(); // ✅ Теперь корректно вызываем logout
     }
 
     return Promise.reject(error);

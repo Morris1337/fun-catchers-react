@@ -1,9 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import API from '../../../utils/api';
+import { useNavigate } from 'react-router-dom';
+
 import '../fighter.scss';
 
 export default function FighterCard({ img, fighter, category, discipline, activityRate, wight, id }) {
+  const navigate = useNavigate();
 
+  const handleProfileClick = () => {
+    navigate(`/account/profile/${id}`); // Перенаправление на профиль пользователя
+};
   
   const [openFighterInfo, setOpenFighterInfo] = useState(false);
   const [profileData, setProfileData] = useState(null);
@@ -42,6 +48,7 @@ export default function FighterCard({ img, fighter, category, discipline, activi
     >
       <div className="fighter-img">
         <img
+          // onClick={handleProfileClick} 
           src={profileData?.profile_picture ? `https://fc-server.zapto.org/${profileData.profile_picture}` : '/static/default-avatar.png'}
           alt="User Profile"
           className="profile-img"
@@ -55,6 +62,7 @@ export default function FighterCard({ img, fighter, category, discipline, activi
           {/* Информация о спортсмене */}
           <div className="fighter-img">
             <img
+              onClick={handleProfileClick} 
               src={profileData?.profile_picture ? `https://fc-server.zapto.org${profileData.profile_picture}` : '/static/default-avatar.png'}
               alt="User Profile"
               className="profile-img"

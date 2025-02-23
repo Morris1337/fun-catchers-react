@@ -50,6 +50,7 @@ export default function () {
     }, [location]); // Обновляем состояние при изменении маршрута
 
     const handleAccountClick = () => {
+      closeAllMenus(); // Закрываем меню перед выполнением логики
       if (isAuthenticated) {
         const userId = localStorage.getItem('userId'); // Получаем ID пользователя
         navigate(`/account/profile/${userId}`); // Переход в профиль

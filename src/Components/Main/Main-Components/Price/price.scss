@@ -49,7 +49,7 @@
         // width: 100%;                /* Занимает всю ширину родителя */
         display: grid;
         justify-content: center;
-        grid-template-columns: repeat(4,230px);
+        grid-template-columns: repeat(5,230px);
         align-items: stretch;
         border-collapse: collapse;   /* Убирает промежутки между ячейками */
         margin: 20px 0;

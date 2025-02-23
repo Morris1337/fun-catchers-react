@@ -1,5 +1,6 @@
 import './App.css';
 import { HashRouter, Route, Routes, Navigate } from 'react-router-dom';
+import { useEffect } from 'react'; // ✅ Добавляем useEffect
 import { UserProvider } from "../src/Context/UserContext"; // Подключаем контекст
 import Header from './Components/Header/Header';
 import Main from './Components/Main/Main';
@@ -19,7 +20,23 @@ import Activities from './Pages/account/activityes/Activities';
 import AdminPanel from './Pages/account/adminPanel/AdminPanel';
 import CreateActivity from './Pages/account/activityes/CreateActivity';
 import ForgotPassword from './Pages/account/LogIn/ForgotPassword';
+import AdminMaratons from './Pages/account/Coach/Maratons/AdminMaratons.jsx';
+import Maratons from './Pages/account/activityes/Maratons/Maratons.jsx';
+import PrivateRoute from './routes.js';
+import Gym from './Pages/account/Coach/Gym/Gym.jsx';
+// 🔥 Импортируем Firebase
+import { requestNotificationPermission, onForegroundMessage } from './firebase.js';
+
 function App() {
+  useEffect(() => {
+      requestNotificationPermission(); // Запрос разрешений на пуш-уведомления
+
+      // 🔔 Правильный способ обработки входящих уведомлений
+      onForegroundMessage((payload) => {
+          console.log('🔔 Получено уведомление:', payload);
+          alert(`${payload.notification.title}: ${payload.notification.body}`);
+      });
+  }, []);
   return (
     <UserProvider>
       <HashRouter>
@@ -37,16 +54,19 @@ function App() {
           <Route path='/login' element={<Login />} />
           <Route path='/register' element={<Register/>} />
           <Route path='/forgotPassword' element={<ForgotPassword/>}/>
-          <Route path="/account" element={<Account />}>
-            <Route path="profile/:id" element={<Profile />}>
+          <Route path="/account" element={<PrivateRoute><Account /></PrivateRoute>}>
+            <Route path="profile/:id" element={<PrivateRoute><Profile /></PrivateRoute>}>
               <Route path='userPostProfile' element={<UserPostProfile/>}/>
             </Route>
-            <Route path='settings' element={<Settings/>}/>
+            <Route path='settings' element={<PrivateRoute><Settings/></PrivateRoute>}/>
             <Route path='publikacija' element={<Publikacija/>}/>
-            <Route path="activities" element={<Activities />} />
-            <Route path="adminPanel" element={<AdminPanel />} />
-            <Route path='createActivity' element={<CreateActivity/>}/>
-            <Route path='fighter' element={<Fighter />} />
+            <Route path="activities" element={<PrivateRoute><Activities /></PrivateRoute>} />
+            <Route path='maratons' element={<PrivateRoute><Maratons/></PrivateRoute>}/>
+            <Route path="adminPanel" element={<PrivateRoute><AdminPanel /></PrivateRoute>} />
+            <Route path='createActivity' element={<PrivateRoute><CreateActivity/></PrivateRoute>}/>
+            <Route path='gym' element={<PrivateRoute><Gym/></PrivateRoute>}/>
+            <Route path='adminMaratons' element={<PrivateRoute><AdminMaratons/></PrivateRoute>}/>
+            <Route path='fighter' element={<PrivateRoute><Fighter /></PrivateRoute>} />
           </Route>
         </Routes>
         <Footer />
