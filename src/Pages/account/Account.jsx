@@ -18,34 +18,59 @@ export default function Account() {
     const [userRole, setUserRole] = useState('user');
     const { switchUser } = useContext(UserContext);
     const { user, setUser } = useContext(UserContext); // Контекст пользователя
+    const [permissions, setPermissions] = useState([]);
     const location = useLocation();
 
-    const basePermissions = {
-        user: ['view_profile'],
-        guest: []
-    };
+    useEffect(() => {
+        if (!user?.id) return;
     
-    const rolePermissions = {};
-
-    // 🔹 Определяем базовые роли сначала
-    rolePermissions.maratons = [...basePermissions.user, 'view_maratons_panel'];
-    rolePermissions.coach = [...rolePermissions.maratons, 'manage_activities', 'view_trainer_panel'];
-    rolePermissions.moderator = [...basePermissions.user, 'moderate_content', 'view_trainer_panel'];
-    rolePermissions.admin = [...rolePermissions.coach, 'manage_users', 'view_admin_panel', 'moderate_content'];
-    rolePermissions.superadmin = [...rolePermissions.admin, 'manage_roles'];
-
-    // 🔹 Дополнительные роли (из extra_roles)
-        const extraRolePermissions = {
-            marathon_user: ['view_maratons_panel'] // ✅ Добавляем доступ к марафонам
+        const fetchPermissions = async () => {
+            try {
+                const response = await API.get('/users/permissions', {
+                    headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` }
+                });
+    
+                console.log("🔍 [DEBUG] Полученные разрешения с API:", response.data);
+                setPermissions(response.data.permissions);
+            } catch (error) {
+                console.error('Ошибка загрузки разрешений:', error);
+            }
+            console.log("🔍 [DEBUG] Загруженные permissions:", permissions);
         };
+    
+        fetchPermissions();
+    }, [user?.id]);
+    
+    useEffect(() => {
+        if (!user?.id) return;
+    
+        fetch('/api/users/permissions', {
+            headers: { Authorization: `Bearer ${localStorage.getItem("accessToken")}` }
+        })
+        .then(res => res.json())
+        .then(data => {
+            console.log("✅ [DEBUG] Полученные permissions:", data.permissions);
+            setPermissions(data.permissions);
+        })
+        .catch(err => console.error('Ошибка загрузки разрешений:', err));
+    }, [user]);
+    
+    
+    
     
     // ✅ Теперь `rolePermissions` создается корректно и нет ошибки доступа
 
-    const can = (permission) => rolePermissions[userRole]?.includes(permission);
+    const can = (permission) => {
+        return Array.isArray(permissions) && permissions.includes(permission);
+      };      
     const userExtraRoles = user?.extra_roles || [];
     console.log("🔍 userExtraRoles:", userExtraRoles);
     
-
+    useEffect(() => {
+        if (!user?.id) return;
+        
+        console.log("🔍 [DEBUG] Загруженные permissions:", permissions);
+    }, [permissions]);
     
     const handleToggle = () => {
         setIsOpen(!isOpen);
@@ -83,27 +108,28 @@ export default function Account() {
         setIsTrainerMenuOpen(false); // Закрываем подменю при смене маршрута
     }, [location.pathname]); // Запускается при каждом изменении пути
 
-      const switchAccount = async (accountId) => {
+    const switchAccount = async (accountId) => {
         try {
-          const response = await API.post('/users/switch-account', { accountId }, {
-            headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
-          });
+            const response = await API.post('/users/switch-account', { accountId }, {
+                headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+            });
     
-          const { accessToken, role } = response.data;
+            const { accessToken, role } = response.data;
     
-          // Обновление контекста и локального хранилища
-          setUserRole(role);
-          switchUser(accountId, role);
-          localStorage.setItem('accessToken', accessToken);
-          localStorage.setItem('userId', accountId);
-          localStorage.setItem('role', role);
+            localStorage.setItem('accessToken', accessToken);
+            localStorage.setItem('userId', accountId);
+            localStorage.setItem('role', role);
     
-          navigate(`/account/profile/${accountId}`);
+            switchUser(accountId, role);
+            setUserRole(role); // ✅ Устанавливаем новую роль сразу
+    
+            navigate(`/account/profile/${accountId}`);
         } catch (error) {
-          console.error('Ошибка переключения аккаунта:', error);
-          alert('Не удалось переключить аккаунт.');
+            console.error('Ошибка переключения аккаунта:', error);
+            alert('Не удалось переключить аккаунт.');
         }
-      };        
+    };
+    
       useEffect(() => {
         const role = localStorage.getItem('role');
         setUserRole(role || 'user');  // Теперь меню обновится при смене роли
@@ -161,9 +187,8 @@ const handleSwitchAccount = async (accountId) => {
 
         switchUser(accountId, role, newAccessToken, username);
 
-        // ✅ Важно! После переключения загрузи профиль нового пользователя
-        const userProfileResponse = await API.get('/users/profile', {
-            headers: { Authorization: `Bearer ${newAccessToken}` },
+        const userProfileResponse = await API.get(`/users/${accountId}`, {
+            headers: { Authorization: `Bearer ${accessToken}` },
         });
 
         setUser(userProfileResponse.data);
@@ -176,13 +201,6 @@ const handleSwitchAccount = async (accountId) => {
         alert('Не удалось переключить аккаунт.');
     }
 };
-
-     // const handleLogout = () => {
-    //     localStorage.removeItem('accessToken');
-    //     localStorage.removeItem('userId');
-    //     localStorage.removeItem('role');
-    //     navigate('/');
-    // };
 
     const handleLogout = () => {
         localStorage.clear();
@@ -226,31 +244,40 @@ const handleSwitchAccount = async (accountId) => {
 
         // ✅ Обработчик клика по заголовку "Переключение аккаунтов"
         const toggleAccountList = () => {
-            setShowAccountList(!showAccountList);
-            if (!showAccountList) {
-                setShowAddAccount(false); // ✅ Если список закрывается, прячем форму
-            }
+            setShowAccountList((prev) => {
+                if (!prev) setShowAddAccount(false);
+                return !prev;
+            });
         };
+        
 
         useEffect(() => {
+            if (!user?.id) return;
+        
             const fetchUserData = async () => {
                 try {
-                    const response = await API.get('/users/profile', {
+                    const response = await API.get(`/users/${user.id}`, {
                         headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
                     });
-                    // console.log("🔍 [DEBUG] Получен пользователь:", response.data);
-
-                    setUser(response.data); // ✅ Теперь `extra_roles` обновится
+        
+                    console.log("🔍 [DEBUG] Получен пользователь:", response.data);
+                    setUser(response.data);
                     localStorage.setItem('user', JSON.stringify(response.data));
-
                 } catch (error) {
                     console.error('Ошибка загрузки профиля:', error);
                 }
             };
         
             fetchUserData();
-        }, [userRole]);
-        // console.log("🔍 user.extra_roles:", user?.extra_roles);
+        }, [user?.id]);
+        
+        console.log("🔍 user.extra_roles:", user?.extra_roles);
+        console.log("🔍 userRole:", userRole);
+        console.log("🔍 permissions:", permissions);
+        console.log("🔍 [DEBUG] Загруженные permissions:", permissions);
+
+        console.log("🔍 user.class", user?.class);
+        
 
       return (
         <div className="container-account">
@@ -298,31 +325,28 @@ const handleSwitchAccount = async (accountId) => {
                 {/* )} */}
 
                         </li>
-
-                        {/* <li>
-                            <input type="text" value={childUsername} onChange={e => setChildUsername(e.target.value)} placeholder="Логин" />
-                            <input type="password" value={childPassword} onChange={e => setChildPassword(e.target.value)} placeholder="Пароль" />
-                            <button onClick={handleLinkAccount}>Добавить аккаунт</button>
-                        </li> */}
                         <li onClick={() => {navigate(`/account/profile/${localStorage.getItem('userId')}`);handleCloseMenu();}  }>Profils</li>
-                            {can('view_trainer_panel') && (
+                        {permissions.length > 0 && can('view_trainer_panel') && (
                             <li onClick={toggleTrainerMenu} className="trainer-menu">Treneru kabinets</li>
                             )}
-                             {can('view_trainer_panel') && (
+                             {permissions.length > 0 && can('view_trainer_panel') && (
                             <li onClick={() => {navigate(`/account/createActivity`);handleCloseMenu();}} className={`submenu-coach ${isTrainerMenuOpen ? 'open' : ''}`}>⚪️ Izveidot aktivitāti</li>
                             )}
-                             {can('view_trainer_panel') && (
+                             {permissions.length > 0 && can('view_trainer_panel') && (
                             <li onClick={() => {navigate(`/account/gym`);handleCloseMenu();}} className={`submenu-coach ${isTrainerMenuOpen ? 'open' : ''}`}>⚪️ Gym</li>
                             )}
-                            {can('view_maratons_panel') && (
+                            {permissions.length > 0 && can('view_trainer_panel') && (
+                            <li onClick={() => {navigate(`/account/athleteList`);handleCloseMenu();}} className={`submenu-coach ${isTrainerMenuOpen ? 'open' : ''}`}>⚪️ Athlete list</li>
+                            )}
+                            {permissions.length > 0 && can('view_maratons_panel') && (
                                 <li onClick={() => navigate('/account/adminMaratons')} className={`submenu-coach ${isTrainerMenuOpen ? 'open' : ''}`}>⚪️ Admin Maratons</li>
                             )}
-                        {can('view_admin_panel') && (
+                        {permissions.length > 0 && can('view_admin_panel') && (
                         <li onClick={() => {navigate(`/account/AdminPanel`);handleCloseMenu();}}>Admin panelis</li>
                         )}
                             <li onClick={toggleActivitiesMenu} className='activities-menu'>Aktivitātes</li>
                             <li onClick={() => {navigate(`/account/Activities`);handleCloseMenu();}} className={`submenu-activities ${isAktivitiesMenuOpen ? 'open' : ''}`}>🟢 Nodarbības saraksts</li>
-                            {(can('view_maratons_panel') || userExtraRoles?.includes('marathon_user')) && (
+                            {permissions.length > 0 && (can('view_maratons_panel') || userExtraRoles?.includes('marathon_user')) && (
                                 <li onClick={() => navigate('/account/maratons')} className={`submenu-activities ${isAktivitiesMenuOpen ? 'open' : ''}`}>🟢Maratons</li>
                             )}
                             <li className={`submenu-activities ${isAktivitiesMenuOpen ? 'open' : ''}`}>🟢 Games</li>

@@ -1,7 +1,11 @@
 import React from 'react';
 import '../activities.scss';
 import API from '../../../../utils/api';
-export default function ParticipantsModal({ activityId, participants, onClose, updateParticipation }) {
+import { useNavigate } from 'react-router-dom';
+export default function ParticipantsModal({ activityId, participants, onClose, updateParticipation, id  }) {
+
+    const navigate = useNavigate();
+    
     const userRole = localStorage.getItem('role'); // Роль пользователя
     const handleAttendanceChange = async (userId, isChecked) => {
         try {
@@ -10,6 +14,11 @@ export default function ParticipantsModal({ activityId, participants, onClose, u
             console.error('Ошибка при обновлении статуса участия:', error);
         }
     };
+
+    const handleProfileClick = (userId) => {
+        navigate(`/account/profile/${userId}`);
+    };
+    
     return (
         <div className="modal-overlay">
             <div className="modal-content">
@@ -18,6 +27,7 @@ export default function ParticipantsModal({ activityId, participants, onClose, u
                     {participants.map((participant) => (
                         <li key={participant.id} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <img
+                            onClick={() => handleProfileClick(participant.id)}
                             className="participant-avatar"
                             src={
                             participant.profile_picture
@@ -26,7 +36,7 @@ export default function ParticipantsModal({ activityId, participants, onClose, u
                             }
                             alt="Profile"
                         />
-                        <span>{participant.username}</span>
+                        <span>{participant.first_name}</span>
                         <span>{participant.role}</span>
                         {/* Отображение чекбокса для администраторов */}
                             {['superadmin', 'admin', 'moderator', 'coach'].includes(userRole) && (

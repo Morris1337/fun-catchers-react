@@ -75,15 +75,22 @@ useEffect(() => {
   useEffect(() => {
     fetchData(`/users/${id}`, setProfileData, 'Ошибка при загрузке профиля:');
   }, [id, fetchData]);
+
+  useEffect(() => {
+    if (user?.id) {
+        fetchData(`/users/${user.id}`, setProfileData, 'Ошибка при загрузке профиля:');
+    }
+}, [user]);
   
   useEffect(() => {
-    if (profileData?.id) {
+    if (!id) return;
       fetchWeightHistory();
       fetchBodyMeasurementsHistory();
-      fetchStatistics();
+      fetchStatistics(null);
       fetchMonthlyStats();
-    }
-  }, [profileData?.id]);
+      console.log(`🔍 Загружаем профиль пользователя с ID: ${id}`);
+      fetchData(`/users/${id}`, setProfileData, 'Ошибка при загрузке профиля:');
+  }, [id]);
 
   const fetchWeightHistory = async () => {
     try {

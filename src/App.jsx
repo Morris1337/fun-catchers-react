@@ -24,6 +24,7 @@ import AdminMaratons from './Pages/account/Coach/Maratons/AdminMaratons.jsx';
 import Maratons from './Pages/account/activityes/Maratons/Maratons.jsx';
 import PrivateRoute from './routes.js';
 import Gym from './Pages/account/Coach/Gym/Gym.jsx';
+import AthleteList from './Pages/account/Coach/Athletete/AthleteList.jsx';
 // 🔥 Импортируем Firebase
 import { requestNotificationPermission, onForegroundMessage } from './firebase.js';
 
@@ -65,6 +66,7 @@ function App() {
             <Route path="adminPanel" element={<PrivateRoute><AdminPanel /></PrivateRoute>} />
             <Route path='createActivity' element={<PrivateRoute><CreateActivity/></PrivateRoute>}/>
             <Route path='gym' element={<PrivateRoute><Gym/></PrivateRoute>}/>
+            <Route path='athleteList' element={<PrivateRoute><AthleteList/></PrivateRoute>}/>
             <Route path='adminMaratons' element={<PrivateRoute><AdminMaratons/></PrivateRoute>}/>
             <Route path='fighter' element={<PrivateRoute><Fighter /></PrivateRoute>} />
           </Route>

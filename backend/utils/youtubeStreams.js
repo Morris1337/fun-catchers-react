@@ -34,9 +34,9 @@ const checkLiveStreams = async () => {
           'INSERT INTO marathon.streams (youtube_url, title) VALUES ($1, $2)',
           [youtube_url, title]
         );
-        console.log('✅ Новая трансляция добавлена:', title);
+        // console.log('✅ Новая трансляция добавлена:', title);
       } else {
-        console.log('🔄 Трансляция уже существует:', title);
+        // console.log('🔄 Трансляция уже существует:', title);
       }
     }
   } catch (error) {
@@ -46,6 +46,6 @@ const checkLiveStreams = async () => {
 
 // Запускаем CRON-задачу каждые 5 минут
 cron.schedule('*/1 * * * *', () => {
-  console.log('🔍 Проверка активных трансляций на YouTube...');
+  // console.log('🔍 Проверка активных трансляций на YouTube...');
   checkLiveStreams();
 });
