@@ -339,17 +339,21 @@ const handleSwitchAccount = async (accountId) => {
                             <li onClick={() => {navigate(`/account/athleteList`);handleCloseMenu();}} className={`submenu-coach ${isTrainerMenuOpen ? 'open' : ''}`}>⚪️ Athlete list</li>
                             )}
                             {permissions.length > 0 && can('view_maratons_panel') && (
-                                <li onClick={() => navigate('/account/adminMaratons')} className={`submenu-coach ${isTrainerMenuOpen ? 'open' : ''}`}>⚪️ Admin Maratons</li>
+                                <li onClick={() => {navigate('/account/adminMaratons');handleCloseMenu();}} className={`submenu-coach ${isTrainerMenuOpen ? 'open' : ''}`}>⚪️ Admin Maratons</li>
                             )}
                         {permissions.length > 0 && can('view_admin_panel') && (
                         <li onClick={() => {navigate(`/account/AdminPanel`);handleCloseMenu();}}>Admin panelis</li>
                         )}
+                        {permissions.includes('manage_shop') && (
+                        <li onClick={() => {navigate(`/account/shopPanel`);handleCloseMenu();}}>🛍 Shop Panel</li>
+                        )}
+
                             <li onClick={toggleActivitiesMenu} className='activities-menu'>Aktivitātes</li>
                             <li onClick={() => {navigate(`/account/Activities`);handleCloseMenu();}} className={`submenu-activities ${isAktivitiesMenuOpen ? 'open' : ''}`}>🟢 Nodarbības saraksts</li>
                             {permissions.length > 0 && (can('view_maratons_panel') || userExtraRoles?.includes('marathon_user')) && (
-                                <li onClick={() => navigate('/account/maratons')} className={`submenu-activities ${isAktivitiesMenuOpen ? 'open' : ''}`}>🟢Maratons</li>
+                                <li onClick={() => {navigate('/account/maratons');handleCloseMenu();}} className={`submenu-activities ${isAktivitiesMenuOpen ? 'open' : ''}`}>🟢Maratons</li>
                             )}
-                            <li className={`submenu-activities ${isAktivitiesMenuOpen ? 'open' : ''}`}>🟢 Games</li>
+                            <li onClick={() => {navigate(`/account/minecraft/profile/${user.id}`);handleCloseMenu();}} className={`submenu-activities ${isAktivitiesMenuOpen ? 'open' : ''}`}>🟢 Games</li>
                         <li onClick={() => {navigate(`/account/settings`);handleCloseMenu();}}>Iestatījumi</li>
                         <li onClick={() => {navigate(`/account/fighter`);handleCloseMenu();}}>Klubu biedri</li>
                         <li onClick={handleLogout} className="logout">Iziet</li>

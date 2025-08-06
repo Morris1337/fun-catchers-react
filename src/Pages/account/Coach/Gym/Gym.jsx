@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+
 import API from '../../../../utils/api';
 
 export default function Gym() {
   const [gymState, setGymState] = useState(null);
   const [participants, setParticipants] = useState([]);
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchGymState();
@@ -73,6 +76,16 @@ export default function Gym() {
           <p>Посетителей в зале нет.</p>
         )}
       </ul>
+      <div>
+            <h1>Aktivitātes</h1>
+
+            {/* Добавляем кнопку перехода к печати QR-кода */}
+            <button onClick={() => navigate('/account/qrCodeGym')} style={{ padding: '10px', fontSize: '16px' }}>
+                📄 Открыть и распечатать QR-код
+            </button>
+
+            {/* Тут уже ваш код страницы */}
+        </div>
     </div>
   );
 }

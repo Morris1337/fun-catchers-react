@@ -3,9 +3,14 @@ import API from '../../../../utils/api';
 import Plyr from 'plyr-react';
 import 'plyr-react/plyr.css'; // Подключаем стили Plyr
 import './maratons.scss'
+import { useContext } from 'react';
+import { UserContext } from '../../../../Context/UserContext.js';
 import YoutubeStream from './YoutubeStream.jsx';
 
 export default function Maratons() {
+  const { user } = useContext(UserContext);
+  const userId = user?.id; // Если user не загружен, избежать ошибки
+
   const [streams, setStreams] = useState([]);
   const [streamUrl, setStreamUrl] = useState("");
 
@@ -13,8 +18,10 @@ export default function Maratons() {
   const [meals, setMeals] = useState([]);
   const [activeTab, setActiveTab] = useState('streams');
   const [dailyTasks, setDailyTasks] = useState([]);
-  const [completedTasks, setCompletedTasks] = useState({});
-
+  const [completedTasks, setCompletedTasks] = useState(() => {
+    const saved = localStorage.getItem("completedTasks");
+    return saved ? JSON.parse(saved) : {};
+});
   const filterByTime = (items) => {
     const now = new Date();
     return items.filter(item => item.publish_at && new Date(item.publish_at) <= now);
@@ -27,10 +34,15 @@ export default function Maratons() {
   useEffect(() => {
     fetchDailyTasks();
     fetchData();
-    const interval = setInterval(fetchData, 30000); // Автообновление каждые 30 секунд
+    // const interval = setInterval(fetchData, 30000); // Автообновление каждые 30 секунд
 
-    return () => clearInterval(interval);
+    // return () => clearInterval(interval);
 }, []);
+
+useEffect(() => {
+  localStorage.setItem("completedTasks", JSON.stringify(completedTasks));
+}, [completedTasks]);
+
 
 const fetchData = async () => {
   try {
@@ -40,6 +52,8 @@ const fetchData = async () => {
     const taskResponse = await API.get('/marathons/daily-tasks');
 
     // setStreams((streamResponse.data));
+    console.log("Полученные данные о питании:", mealResponse.data);
+    
     setRecordings((recordingResponse.data));
     setMeals((mealResponse.data));
     setDailyTasks((taskResponse.data));
@@ -83,12 +97,66 @@ const getEmbedUrl = (url) => {
     }
 };
 
-const toggleTaskCompletion = (index) => {
-    setCompletedTasks(prev => ({
-        ...prev,
-        [index]: !prev[index]
-    }));
+const toggleTaskCompletion = async (taskId) => {
+  if (!userId) {
+      console.error("Ошибка: userId не найден");
+      return;
+  }
+
+  try {
+      // Отправляем запрос на сервер
+      const response = await API.post('/marathons/complete-task', { 
+          user_id: userId, 
+          task_id: taskId 
+      });
+
+      if (response.status === 200) {
+          setCompletedTasks(prev => ({
+              ...prev,
+              [taskId]: !prev[taskId]
+          }));
+      } else {
+          console.error("Ошибка при отметке выполнения задания:", response.data);
+      }
+  } catch (error) {
+      console.error("Ошибка при отметке выполнения задания:", error);
+  }
 };
+
+
+const formatDate = (dateString) => {
+  const options = { year: 'numeric', month: 'long', day: 'numeric' };
+  return new Date(dateString).toLocaleDateString('ru-RU', options);
+};
+
+const groupedTasks = dailyTasks.reduce((acc, task) => {
+  const date = formatDate(task.publish_at);
+  if (!acc[date]) acc[date] = [];
+  acc[date].push(task);
+  return acc;
+}, {});
+
+useEffect(() => {
+  const fetchCompletedTasks = async () => {
+      const userId = localStorage.getItem("userId"); // Или получи его из `context`
+      if (!userId) return console.error("userId не найден");
+
+      try {
+          const response = await API.get(`/marathons/completed-tasks?user_id=${userId}`);
+          setCompletedTasks(Object.fromEntries(response.data.map(task => [task.task_id, {
+              completedAt: task.completed_at,
+              firstName: task.first_name,
+              lastName: task.last_name
+          }])));
+      } catch (error) {
+          console.error('Ошибка при загрузке выполненных задач:', error);
+      }
+  };
+
+  fetchCompletedTasks();
+}, []);
+
+
 
   return (
     <>
@@ -157,11 +225,12 @@ const toggleTaskCompletion = (index) => {
         )}
 
         {activeTab === 'recordings' && (
-          <div>
+          <div className='recordings'>
             <h2>Записи тренировок</h2>
             {recordings.length > 0 ? (
               recordings.map((recording, index) => (
                 <div key={index} className="video-container">
+                  <h3>Дата публикации: {new Date(recording.publish_at).toLocaleDateString()}</h3>
                   <Plyr
                   source={{
                     type: 'video',
@@ -182,7 +251,8 @@ const toggleTaskCompletion = (index) => {
             {meals.length > 0 ? (
               meals.map((meal, index) => (
                 <div key={index} className="meal-container">
-                  <h3>{meal.date}</h3>
+                  <h3>Дата публикации: {meal.publish_at ? new Date(meal.publish_at).toLocaleString() : "Неизвестно"}</h3>
+
                   <table>
                     <thead>
                       <tr>
@@ -219,22 +289,39 @@ const toggleTaskCompletion = (index) => {
           </div>
         )}
         {activeTab === 'daily-tasks' && (
-            <div className="daily-tasks-container">
-            <h2 className="daily-title">Дейлики</h2>
-            <div className="daily-tasks-list">
-              {dailyTasks.length > 0 ? (
-                  dailyTasks.map((task, index) => (
-                      <div key={index} className="task-item">
-                          <p>{task.task} - {task.amount} {task.unit}</p>
-                          <input type="checkbox" className="task-checkbox"  checked={!!completedTasks[index]} onChange={() => toggleTaskCompletion(index)} />
-                      </div>
-                  ))
-              ) : (
-                  <p className="no-tasks">Нет доступных заданий</p>
-              )}
-            </div>
+    <div className="daily-tasks-container">
+        <h2 className="daily-title">Дейлики</h2>
+        <div className="daily-tasks-list">
+            {Object.entries(groupedTasks).map(([date, tasks]) => (
+                <div key={date}>
+                    <h3 className="task-date">{date}</h3>
+                    {tasks.map((task, index) => (
+                        <tr key={index} className="task-row">
+                            <td>{task.task} - {task.amount} {task.unit}</td>
+                            <td>
+                              <input
+                                  type="checkbox"
+                                  className="task-checkbox"
+                                  checked={!!completedTasks[task.id]}
+                                  onChange={() => toggleTaskCompletion(task.id)}
+                              />
+                            </td>
+                            {completedTasks[task.id] && (
+                              <td>
+                                <p className="task-completed-info">
+                                    {/* Выполнил: {completedTasks[task.id].firstName} {completedTasks[task.id].lastName} <br /> */}
+                                    Дата: {new Date(completedTasks[task.id].completedAt).toLocaleString()}
+                                </p>
+                              </td>
+                            )}
+                        </tr>
+                    ))}
+                </div>
+            ))}
         </div>
+    </div>
         )}
+
       </div>
     </>
   );

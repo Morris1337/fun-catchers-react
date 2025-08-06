@@ -29,24 +29,34 @@ export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsH
             return null;
         }
     };
+  
     
     useEffect(() => {
       const fetchProfile = async () => {
           try {
-              const response = await API.get("/users/profile");
-              console.log("📥 Загруженные данные профиля:", response.data); // Логируем загруженные данные
+              const response = await API.get("/users/profile", {
+                  headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+              });
+  
+              console.log("📥 Загруженные данные профиля:", response.data);
+              
+              if (!response.data.id) {
+                  console.error("❌ Ошибка: отсутствует userId в API-ответе!");
+              }
+  
               setProfileData((prev) => ({
                   ...prev,
                   ...response.data,
-                  id: response.data.id || null,  // Убедимся, что ID устанавливается
+                  id: response.data.id || null,
                   body_measurements: response.data.body_measurements || [],
               }));
           } catch (error) {
-              console.error("Ошибка при загрузке профиля:", error);
+              console.error("❌ Ошибка при загрузке профиля:", error);
           }
       };
       fetchProfile();
   }, []);
+  
   useEffect(() => {
     const fetchProfile = async () => {
       if (!user?.id) return;
@@ -87,40 +97,41 @@ export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsH
           body_measurements: updatedMeasurements,
         }));
       };
+      // console.log("🔍 [DEBUG] userContext:", user);
 
       const saveWeight = async () => {
         try {
-            console.log("📤 Отправляем данные:", profileData);
+          // console.log("🔍 [DEBUG] userContext:", user);
+          
+
+            console.log("📤 [DEBUG] Отправляемые данные:", profileData);
     
-            if (!profileData.id) {
+            const userId = user?.id || localStorage.getItem('userId');
+            if (!userId) {
                 console.error("❌ Ошибка: отсутствует userId");
-                alert("Ошибка: пользователь не загружен");
+                alert("Ошибка: пользователь не загружен.");
                 return;
             }
     
-            await API.put("/users/profile", profileData);
-            console.log("✅ Профиль успешно обновлен!");
-    
-            if (profileData.weight) {
-                console.log("📥 Запрос на запись веса:", {
-                    userId: profileData.id,
-                    weight: profileData.weight,
-                });
-    
-                const weightResponse = await API.post("/users/record-weight", {
-                    userId: profileData.id,
-                    weight: profileData.weight,
-                });
-    
-                console.log("✅ Вес успешно записан:", weightResponse.data);
+            if (!profileData.weight) {
+                console.error("❌ Ошибка: вес не указан");
+                alert("Ошибка: вес не указан.");
+                return;
             }
     
+            const response = await API.post("/users/update-weight", {
+                userId: profileData.id, 
+                weight: profileData.weight,
+            });
+    
+            console.log("✅ [DEBUG] Вес успешно обновлен!", response.data);
             alert("Вес успешно сохранен!");
         } catch (error) {
-            console.error("Ошибка при сохранении веса:", error.stack);
-            alert("Не удалось сохранить вес.");
+            console.error("Ошибка при сохранении веса:", error);
+            alert("Ошибка при сохранении веса.");
         }
     };
+    
     
 
     const saveMeasurements = async () => {
@@ -143,38 +154,41 @@ export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsH
         }
     };
     
-      const saveChanges = async () => {
-        console.log("🔑 Текущий accessToken:", localStorage.getItem("accessToken"));
-        try {
-          console.log("🔑 Текущий accessToken:", localStorage.getItem("accessToken"));
+      // const saveChanges = async () => {
+      //   console.log("🔑 Текущий accessToken:", localStorage.getItem("accessToken"));
+      //   try {
+      //     console.log("🔑 Текущий accessToken:", localStorage.getItem("accessToken"));
 
-          await API.put("/users/profile", profileData);
+      //     await API.put("/users/profile", profileData);
     
-          if (profileData.weight) {
-            await API.post("/users/record-weight", {
-              userId: profileData.id,
-              weight: profileData.weight,
-            });
-          }
+      //     if (profileData.weight) {
+      //       await API.post("/users/record-weight", {
+      //         userId: profileData.id,
+      //         weight: profileData.weight,
+      //       });
+      //     }
     
-          if (profileData.body_measurements.length > 0) {
-            await API.post("/users/record-body-measurements", {
-              userId: profileData.id,
-              measurements: profileData.body_measurements,
-            });
-          }
-          // Обновление истории замеров в Profile.jsx
-            if (updateBodyMeasurementsHistory) {
-                await updateBodyMeasurementsHistory();
-            }
+      //     if (profileData.body_measurements.length > 0) {
+      //       await API.post("/users/record-body-measurements", {
+      //         userId: profileData.id,
+      //         measurements: profileData.body_measurements,
+      //       });
+            
+      //     }
+      //     // Обновление истории замеров в Profile.jsx
+      //       if (updateBodyMeasurementsHistory) {
+      //           await updateBodyMeasurementsHistory();
+      //       }
+            
     
-          alert("Изменения успешно сохранены!");
-          closeModal();
-        } catch (error) {
-          console.error("Ошибка при сохранении данных:", error);
-          alert("Не удалось сохранить изменения.");
-        }
-      };
+      //     alert("Изменения успешно сохранены!");
+      //     closeModal();
+      //   } catch (error) {
+      //     console.error("Ошибка при сохранении данных:", error);
+      //     alert("Не удалось сохранить изменения.");
+      //   }
+      // };
+      
     
       if (!profileData) {
         return <div>Загрузка...</div>;
@@ -182,8 +196,8 @@ export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsH
       
   
     return (
-      <div className="modal-overlay" onClick={closeModal}>
-        <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-overlay-measurements" onClick={closeModal}>
+        <div className="modal-content-measurements" onClick={(e) => e.stopPropagation()}>
           <label>Ievadiet jauno svaru:</label>
           <input
             type="text"
@@ -319,7 +333,7 @@ export default function ChangeMeasurements({ closeModal, updateBodyMeasurementsH
                 </div>
             <button onClick={saveMeasurements}>Saglabāt mērījumus</button>
             {/* Кнопка для сохранения всех данных */}
-            <button onClick={saveChanges}>Saglabāt visu</button>
+            {/* <button onClick={saveChanges}>Saglabāt visu</button> */}
       </div>
     </div>
   );

@@ -1,19 +1,25 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useContext } from 'react';
 import API from '../../../utils/api';
 import { useNavigate } from 'react-router-dom';
+import { hasPermission, hasRole, hasClass } from '../../../utils/authUtils'; // ✅ Импорт функций
+import { UserContext } from '../../../Context/UserContext';
+
+
 
 import '../fighter.scss';
 
-export default function FighterCard({ img, fighter, category, discipline, activityRate, wight, id }) {
+export default function FighterCard({ img, fighter, category, discipline, activityRate, wight, id, club}) {
   const navigate = useNavigate();
+  const { permissions } = useContext(UserContext);
 
   const handleProfileClick = () => {
     navigate(`/account/profile/${id}`); // Перенаправление на профиль пользователя
-};
-  
+};  
   const [openFighterInfo, setOpenFighterInfo] = useState(false);
   const [profileData, setProfileData] = useState(null);
   
+  // const can = (permission) => permissions.includes(permission);
+
 
   const fetchData = useCallback(async (url, setter, errorMessage) => {
     try {
@@ -30,6 +36,13 @@ export default function FighterCard({ img, fighter, category, discipline, activi
     fetchData(`/users/${id}`, setProfileData, 'Ошибка при загрузке профиля:');
   }, [id, fetchData]);
   
+  // useEffect(() => {
+  //   fetchData('/users/permissions', setPermissions, 'Ошибка при загрузке разрешений:');
+  // }, []);
+
+  useEffect(() => {
+    console.log("✅ [DEBUG] Разрешения загружены:", permissions);
+  }, [permissions]);
 
   const handleFighterInfo = (e) => {
     e.stopPropagation(); // Останавливаем всплытие события
@@ -40,6 +53,9 @@ export default function FighterCard({ img, fighter, category, discipline, activi
     e.stopPropagation(); // Останавливаем всплытие события
     setOpenFighterInfo(false);
   };
+
+  console.log("profileData:", profileData);
+
 
   return (
     <div
@@ -71,9 +87,15 @@ export default function FighterCard({ img, fighter, category, discipline, activi
           
           <div>
           <p className="fighter-weight"> {profileData?.first_name || "Nav datu"}</p>
+          <p className="fighter-club">Klubs: {club || "Nav norādīts"}</p>
+          <p>{profileData?.role || "Нет данных"} ({profileData?.["class"] || ""})</p>
           <p className="fighter-discipline">{discipline || "Vēl nav piedalījusies"}</p>
-          <p className='fighter-activity-rate'>Reiringa skaits: {profileData?.rating || 'Нет данных'}</p>
-          <p className="fighter-weight">Svara kategorija: {wight || "Nav datu"}</p>
+          <p className='fighter-activity-rate'>
+            Уровень: {profileData?.level ?? 'Нет данных'} ({profileData?.exp ?? 0} EXP)
+          </p>
+          {permissions.length > 0 && hasPermission(permissions, 'view_weight') && (
+            <p className="fighter-weight">Svars: {wight || "Nav datu"}</p>
+           )}
           <p className='fighter-activity-rate'>nodarbibas: {profileData?.nodarbibas || 'Нет данных'}</p>
           </div>
         </div>

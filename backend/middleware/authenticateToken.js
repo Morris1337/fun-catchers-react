@@ -49,9 +49,15 @@ const authenticateToken = async (req, res, next) => {
                     role: verified.role
                 };
 
-                // console.log("✅ DEBUG: req.user после accessToken:", req.user);
-                next();
+                // console.log("🔍 [DEBUG] req.user в middleware:", req.user);
+                // if (!req.user) {
+                //   return res.status(403).json({ message: "Invalid token, user not found" });
+                // }
+                // console.log('🔍 Расшифрованный токен:', verified);
+                // console.log("🔍 [DEBUG] req.user в middleware:", req.user);
+             next();
             }
+
         });
     } catch (error) {
         console.error("❌ Ошибка проверки токена:", error.message);

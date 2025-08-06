@@ -59,6 +59,12 @@
     text-align: center;
     color: #333;
   }
+
+  .recordings{
+    h2, h3{
+      color: white;
+    }
+  }
   
   // Блок питания
 // .meals {
@@ -93,6 +99,9 @@
   // Контейнер вкладок
   .meals {
     text-align: center;
+    h2{
+      color: white;
+    }
   
     .meal-container {
       background: white;
@@ -157,6 +166,11 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
+        width: 100%;
+        overflow-x: auto;
+        .task-date{
+          color: #b9ffbf;
+        }
     }
 
     .task-item {

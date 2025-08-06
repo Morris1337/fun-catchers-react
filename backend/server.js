@@ -3,6 +3,7 @@ const WebSocket = require('ws');
 const http = require('http'); // Добавляем HTTP-сервер
 const path = require('path');
 require('dotenv').config();
+const pool = require('./db');
 
 const cron = require('node-cron');
 const userRoutes = require('./routes/users');
@@ -10,10 +11,13 @@ const postRoutes = require('./routes/posts'); // Импорт маршрута �
 const authenticateToken = require('./middleware/authenticateToken');
 const redis = require('redis');
 const client = redis.createClient();
+
 // const { forgotPassword } = require('./controllers/authController');
 
 // const router = express.Router();
 const app = express();
+// Позволяем Express парсить JSON-тело запросов
+app.use(express.json());
 // console.log("🔍 [DEBUG] Токен в запросе:", req.headers.authorization);
 
 // const cookieParser = require('cookie-parser');
@@ -27,6 +31,10 @@ app.use((req, res, next) => {
 
 app.use('/uploads', express.static('uploads'));
 app.use('/static/avatars', express.static(path.resolve(__dirname, 'avata-img', 'img')));
+app.use('/uploads/shopImg', express.static('uploads/shopImg'));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+
 
 // Проверяем, доступны ли файлы
 app.get('/debug-avatar/:filename', (req, res) => {
@@ -37,49 +45,84 @@ app.get('/debug-avatar/:filename', (req, res) => {
 
 // app.post('/api/users/forgot-password', forgotPassword);
 // Разрешаем CORS для фронтенда
+// const cors = require('cors');
+
+// const allowedOrigins = ['http://localhost:3000', 'https://funcatchers.lv', 'https://fc-server.zapto.org'];
+
+// app.use((req, res, next) => {
+//     const origin = req.headers.origin;
+//     if (allowedOrigins.includes(origin)) {
+//         res.header("Access-Control-Allow-Origin", origin);
+//         res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+//         res.header("Access-Control-Allow-Headers", "Authorization, Content-Type");
+//         res.header("Access-Control-Allow-Credentials", "true");
+//     }
+//     if (req.method === 'OPTIONS') {
+//         return res.sendStatus(200);
+//     }
+//     next();
+// });
+
 const cors = require('cors');
 
-const allowedOrigins = ['http://localhost:3000', 'https://funcatchers.lv', 'https://fc-server.zapto.org'];
+const allowedOrigins = [
+  'http://localhost:3000',
+  'https://funcatchers.lv',
+  'https://fc-server.zapto.org',
+  'http://localhost:8081',
+];
 
-app.use((req, res, next) => {
-    const origin = req.headers.origin;
-    if (allowedOrigins.includes(origin)) {
-        res.header("Access-Control-Allow-Origin", origin);
-        res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-        res.header("Access-Control-Allow-Headers", "Authorization, Content-Type");
-        res.header("Access-Control-Allow-Credentials", "true");
+app.use(cors({
+  origin: function (origin, callback) {
+    // Разрешаем запросы без origin (например, curl или Postman) или если origin есть в списке
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('CORS not allowed for this origin'));
     }
-    if (req.method === 'OPTIONS') {
-        return res.sendStatus(200);
-    }
-    next();
-});
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
 
-
-// Позволяем Express парсить JSON-тело запросов
-app.use(express.json());
+const fileUpload = require('express-fileupload');
+app.use(fileUpload());
 
 // Пример простого маршрута
 app.get('/', (req, res) => {
   res.send('Hello from backend!');
 });
+const minecraftRoutes = require('./routes/minecraft');
+app.use('/minecraft', minecraftRoutes);
+
 
 // Подключение маршрутов (ниже мы создадим файлы в директории routes)
-// const userRoutes = require('./routes/users');
 app.use('/api/users', userRoutes);
 console.log("✅ userRoutes загружены!");
+app.post('/users/login-minecraft', require('./controllers/authController').loginMinecraft);
 app.use('/api/posts', postRoutes); // Подключение маршрута для постов
 const { switchAccount } = require('./controllers/userController')
 app.post('/api/users/switch-account', switchAccount);
 
+// Создаём HTTP-сервер и передаём в него приложение Express
+const server = http.createServer(app);
+
+const wss = new WebSocket.Server({ server });
+
+wss.on('connection', (ws) => {
+  console.log('Клиент подключен к WebSocket');
+  ws.on('message', (message) => {
+    console.log('Получено сообщение от клиента:', message);
+  });
+});
 
 // Определяем порт для сервера
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => {
-  console.log(`Backend server is running on port ${PORT}`);
+server.listen(PORT, () => {
+  console.log(`✅ FULL server (HTTP + WebSocket) is running on port ${PORT}`);
 });
 
-const pool = require('./db'); // Подключение к базе данных  
 
 app.get('/api/test-db', async (req, res) => {
     try {
@@ -91,29 +134,26 @@ app.get('/api/test-db', async (req, res) => {
     }
 });
 
-app.get('/api/users/:id', async (req, res) => {
-  const { id } = req.params;
+// app.get('/api/users/:id', async (req, res) => {
+//   const { id } = req.params;
 
-  try {
-    const user = await pool.query('SELECT id, username, email FROM users WHERE id = $1', [id]);
+//   try {
+//     const user = await pool.query('SELECT id, username, email FROM users WHERE id = $1', [id]);
 
-    if (user.rows.length === 0) {
-      return res.status(404).json({ message: 'Пользователь не найден' });
-    }
+//     if (user.rows.length === 0) {
+//       return res.status(404).json({ message: 'Пользователь не найден' });
+//     }
 
-    res.json(user.rows[0]);
-  } catch (error) {
-    console.error(error.message);
-    res.status(500).send('Server Error');
-  }
-});
+//     res.json(user.rows[0]);
+//   } catch (error) {
+//     console.error(error.message);
+//     res.status(500).send('Server Error');
+//   }
+// });
 
 app.get('/api/test-token', authenticateToken, (req, res) => {
   res.status(200).json({ message: 'Token is valid' });
 });
-
-const authRoutes = require('./routes/users');
-app.use('/api/users', authRoutes);
 
 app.use((req, res, next) => {
   console.log(`Request: ${req.method} ${req.url}`);
@@ -124,6 +164,42 @@ const activitiesRouter = require('./routes/activities');
 app.use('/api/activities', activitiesRouter);
 app.use('/static/avata-img', express.static('/var/www/backend/avata-img/img'));
 
+// 🔹 Каждый месяц 1-го числа в 00:00 обновляем оплату
+cron.schedule("0 0 1 * *", async () => {
+  console.log("🔄 [CRON] Проверяем оплату для нового месяца...");
+
+  try {
+    // Получаем всех пользователей
+    const users = await db.query("SELECT id, first_name, last_name, role FROM users");
+
+    for (let user of users.rows) {
+      // Проверяем, есть ли уже запись на текущий месяц
+      const checkPayment = await db.query(
+        `SELECT * FROM payments WHERE user_id = $1 AND date >= DATE_TRUNC('month', CURRENT_DATE)`,
+        [user.id]
+      );
+
+      // Если запись уже есть, пропускаем
+      if (checkPayment.rows.length > 0) {
+        console.log(`⚠️ [CRON] Пользователь ${user.first_name} уже имеет оплату за этот месяц. Пропускаем.`);
+        continue;
+      }
+
+      // Вставляем новую запись с текущей датой и `is_paid = false`
+      await db.query(
+        `INSERT INTO payments (user_id, first_name, last_name, role, date, is_paid)
+         VALUES ($1, $2, $3, $4, CURRENT_DATE, false)`,
+        [user.id, user.first_name, user.last_name, user.role]
+      );
+
+      console.log(`✅ [CRON] Добавлена новая запись оплаты для ${user.first_name} (${user.id})`);
+    }
+  } catch (err) {
+    console.error("❌ [CRON] Ошибка при обновлении оплат:", err);
+  }
+});
+
+
 cron.schedule('*/1 * * * *', async () => {
   const client = await pool.connect();
   try {
@@ -131,7 +207,7 @@ cron.schedule('*/1 * * * *', async () => {
 
     // Завершение активностей
     const completedActivities = await client.query(`
-      SELECT a.id, a.title, a.rating_points, a.currency_reward, a.status, ap.user_id
+      SELECT a.id, a.title, a.exp_points, a.currency_reward, a.status, ap.user_id
       FROM activities a
       JOIN activity_participants ap ON a.id = ap.activity_id
       WHERE a.end_time < NOW() AND ap.attended = TRUE AND a.is_finalized = FALSE
@@ -147,11 +223,11 @@ cron.schedule('*/1 * * * *', async () => {
 
       await client.query(`
         UPDATE users 
-        SET rating = rating + $1,
+        SET exp = exp + $1,
             currency = currency + $2,
             ${status}_count = COALESCE(${status}_count, 0) + 1
         WHERE id = $3
-      `, [activity.rating_points, activity.currency_reward, activity.user_id]);
+      `, [activity.exp_points, activity.currency_reward, activity.user_id]);
 
       await client.query(`UPDATE activities SET is_finalized = TRUE WHERE id = $1`, [activity.id]);
     }
@@ -203,19 +279,6 @@ cron.schedule('0 7 * * *', async () => {
   }
 }); 
 
-
-// Создаём HTTP-сервер и передаём в него приложение Express
-const server = http.createServer(app);
-
-const wss = new WebSocket.Server({ server });
-
-wss.on('connection', (ws) => {
-  console.log('Клиент подключен к WebSocket');
-  ws.on('message', (message) => {
-    console.log('Получено сообщение от клиента:', message);
-  });
-});
-
 const getCachedActivities = async (req, res) => {
   client.get('activities', async (err, data) => {
       if (err) throw err;
@@ -233,11 +296,13 @@ const getCachedActivities = async (req, res) => {
 const marathonRoutes = require('./routes/marathonApi'); // Импортируем маршруты марафона
 app.use('/api/marathons', marathonRoutes); // Подключаем их к серверу
 
-const permissionsRoutes = require('./routes/users');
-app.use('/api/users', permissionsRoutes);
+// const permissionsRoutes = require('./routes/users');
+// app.use('/api/users', permissionsRoutes);
 
 app.use((req, res, next) => {
-  console.log("🔍 [DEBUG] req.user в middleware:", req.user);
+  // console.log("🔍 [DEBUG] req.user в middleware:", req.user);
   next();
 });
 
+const fcshopRoutes = require('./routes/fcshop');
+app.use('/api/fcshop', fcshopRoutes);

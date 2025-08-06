@@ -19,9 +19,9 @@ const Login = ({ closeModal, redirectPath = '/account' }) => {
     e.preventDefault();
     try {
         const response = await API.post('/users/login', { username, password });  
-        const { token, role, id } = response.data;
+        const { token, role, id, minecraft_uuid } = response.data;
 
-        loginUser(id, role, token); // ✅ Обновляем UserContext без перезагрузки
+        loginUser(id, role, token, minecraft_uuid); // ✅ Обновляем UserContext без перезагрузки
 
 
         if (!token) {

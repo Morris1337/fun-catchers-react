@@ -35,8 +35,8 @@ export default function Price() {
     const whatsAppAllIn = `https://wa.me/${nastjaPhoneNmber}?text=${AllIn}`;
     
   return (
-    <div id='price' className='price-conteiner'>
-        <h2>Pakalpojumi</h2>
+    <div className='price-conteiner'>
+        <h2 id='price'>Pakalpojumi</h2>
         <div className='price-list'>
             <div className='price-block'>
                 <h2>Pakalpojuma komplekts 1</h2>

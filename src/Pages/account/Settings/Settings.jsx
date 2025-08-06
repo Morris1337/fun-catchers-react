@@ -12,8 +12,10 @@ export default function Settings() {
     phone: "",
     gender: "",
     weight: "",
+    club: "", // ← исправлено здесь
     body_measurements: [], // Инициализируем как массив
     nodarbibas: [], // Убедитесь, что это поле существует
+    minecraft_password: "",
   });
       
   const [isModalOpen, setIsModalOpen] = useState(false); // Состояние модального окна
@@ -33,7 +35,21 @@ export default function Settings() {
         // Убедитесь, что nodarbibas всегда массив
         data.nodarbibas = Array.isArray(data.nodarbibas) ? data.nodarbibas : [];
         data.body_measurements = Array.isArray(data.body_measurements) ? data.body_measurements : [];
-        setProfileData(data);
+        setProfileData(prev => ({
+          ...prev,
+          ...data,
+          weight: data.weight || '',
+          gender: data.gender || '',
+          birth_date: data.birth_date || '',
+          first_name: data.first_name || '',
+          last_name: data.last_name || '',
+          phone: data.phone || '',
+          macibu_darba_vieta: data.macibu_darba_vieta || '',
+          body_measurements: Array.isArray(data.body_measurements) ? data.body_measurements : [],
+          nodarbibas: Array.isArray(data.nodarbibas) ? data.nodarbibas : [],
+          club: data.club || '', // ← перенесено сюда
+        }));
+        
       } catch (err) {
         console.error('Ошибка при загрузке профиля:', err);
       }
@@ -64,28 +80,26 @@ export default function Settings() {
     try {
       console.log('Отправляемые данные:', profileData);
   
-      // Сохранение профиля
-      await API.put('/users/profile', {
-        ...profileData,
-        body_measurements: profileData.body_measurements, // Проверяем корректность массива
+      // Очищаем пустые строки
+      const cleanedData = { ...profileData };
+      Object.keys(cleanedData).forEach((key) => {
+        if (cleanedData[key] === '') cleanedData[key] = null;
       });
   
-      // Сохранение веса
-      if (profileData.weight) {
+      await API.put('/users/profile', cleanedData);
+  
+      if (cleanedData.weight) {
         await API.post('/users/record-weight', {
           userId: profileData.id,
-          weight: profileData.weight,
+          weight: cleanedData.weight,
         });
-        console.log('Вес успешно обновлен');
       }
   
-      // Сохранение замеров тела
-      if (profileData.body_measurements?.length > 0) {
+      if (cleanedData.body_measurements?.length > 0) {
         await API.post('/users/record-body-measurements', {
           userId: profileData.id,
-          measurements: profileData.body_measurements,
+          measurements: cleanedData.body_measurements,
         });
-        console.log('Замеры успешно сохранены');
       }
   
       alert('Изменения успешно сохранены!');
@@ -95,7 +109,6 @@ export default function Settings() {
     }
   };
   
-
   const handleMeasurementsChange = (e, type) => {
     const { value } = e.target;
   
@@ -144,6 +157,24 @@ export default function Settings() {
           value={profileData.birth_date}
           onChange={handleChange}
         />
+      </div>
+      <div>
+        <label>Minecraft parole</label>
+        <input
+          type="password"
+          name="minecraft_password"
+          value={profileData.minecraft_password}
+          onChange={handleChange}
+          placeholder="Jaunā Minecraft parole"
+        />
+      </div>
+      <div>
+        <label>Klubs</label>
+        <select name="club" value={profileData.club || ''} onChange={handleChange}>
+          <option value="">Izvēlies klubu</option>
+          <option value="Fun Catchers">Fun Catchers</option>
+          <option value="Top Ring">Top Ring</option>
+        </select>
       </div>
       <div>
         <label>Mācību/darba vieta</label>

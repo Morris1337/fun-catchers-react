@@ -71,7 +71,7 @@ const getMeals = async (req, res) => {
   console.log("🔍 Запрос на получение питания с id:", id);
 
   try {
-    const result = await pool.query('SELECT breakfast, lunch, dinner, snack FROM marathon.meals WHERE publish_at <= NOW() ORDER BY publish_at DESC');
+    const result = await pool.query('SELECT breakfast, lunch, dinner, snack, publish_at FROM marathon.meals WHERE publish_at <= NOW() ORDER BY publish_at DESC');
     console.log("📊 Данные из БД:", result.rows);
 
     // res.json(result.rows.map(row => ({
@@ -141,4 +141,63 @@ const getDailyTasks = async (req, res) => {
   }
 };
 
-module.exports = { addStream, addRecording, addMeal, getMeals, getStreams, getRecordings, addDailyTask, getDailyTasks };
+const completeDailyTask = async (req, res) => {
+  const { user_id, task_id } = req.body;
+
+  if (!user_id || !task_id) {
+      return res.status(400).json({ message: "Отсутствуют user_id или task_id" });
+  }
+
+  try {
+      // Получаем имя и фамилию пользователя
+      const userResult = await pool.query(
+          `SELECT first_name, last_name FROM users WHERE id = $1`,
+          [user_id]
+      );
+
+      if (userResult.rows.length === 0) {
+          return res.status(404).json({ message: "Пользователь не найден" });
+      }
+
+      const { first_name, last_name } = userResult.rows[0];
+
+      await pool.query(
+          `INSERT INTO marathon.daily_tasks_completion (user_id, task_id, first_name, last_name)
+           VALUES ($1, $2, $3, $4) 
+           ON CONFLICT (user_id, task_id) DO UPDATE SET completed_at = NOW()`,
+          [user_id, task_id, first_name, last_name]
+      );
+
+      res.status(200).json({ message: "Задание отмечено как выполненное" });
+  } catch (error) {
+      console.error("Ошибка при сохранении выполнения задания:", error);
+      res.status(500).json({ message: "Ошибка сервера" });
+  }
+};
+
+const getCompletedTasks = async (req, res) => {
+  const { user_id } = req.query;
+
+  if (!user_id) {
+      return res.status(400).json({ message: "user_id обязателен" });
+  }
+
+  try {
+      const result = await pool.query(
+          `SELECT dtc.task_id, dtc.completed_at, dtc.first_name, dtc.last_name, dt.task
+           FROM marathon.daily_tasks_completion dtc
+           JOIN marathon.daily_tasks dt ON dtc.task_id = dt.id
+           WHERE dtc.user_id = $1`,
+          [user_id]
+      );
+
+      res.json(result.rows);
+  } catch (error) {
+      console.error("Ошибка при получении выполненных заданий:", error);
+      res.status(500).json({ message: "Ошибка сервера" });
+  }
+};
+
+
+module.exports = { addStream, addRecording, addMeal, getMeals, getStreams, getRecordings, addDailyTask, 
+  getDailyTasks, completeDailyTask, getCompletedTasks };

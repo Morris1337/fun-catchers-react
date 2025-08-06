@@ -3,11 +3,13 @@ import { UserContext } from '../../../Context/UserContext';
 import ParticipantsModal from './participantsModal/ParticipantsModal';
 import API from '../../../utils/api';
 import imgGym from './img/GYM.jpg';
-import imgGym1 from './img/GYM1.jpg'
+import imgGym1 from './img/GYM1.jpg';
+import GymQRCode from '../activityes/GymQRCode/GymQRCode';
 
 const socket = new WebSocket('ws://localhost:3001');
 
 const Activities = () => {
+    const [isLoadingParticipants, setIsLoadingParticipants] = useState(false);
     const [activities, setActivities] = useState([]);
     const [statistics, setStatistics] = useState(null);
     const [participants, setParticipants] = useState([]);
@@ -112,11 +114,11 @@ const Activities = () => {
             const activitiesData = response.data;
     
             // Проверка и автоматическое завершение активностей
-            activitiesData.forEach(activity => {
-                if (new Date(activity.end_time) < new Date() && !activity.isFinalized) {
-                    finalizeActivity(activity.id); // Автоматическое завершение
-                }
-            });
+            // activitiesData.forEach(activity => {
+            //     if (new Date(activity.end_time) < new Date() && !activity.isFinalized) {
+            //         finalizeActivity(activity.id); // Автоматическое завершение
+            //     }
+            // });
 
             // Исключаем Gym из общего списка
              const filteredActivities = activitiesData.filter(activity => activity.status !== 'gym');
@@ -144,11 +146,13 @@ const Activities = () => {
             alert(error.response?.data?.message || 'Не удалось загрузить список участников');
         }
     };
-    useEffect(() => {
-        if (selectedActivityId) {
-            fetchParticipants(selectedActivityId);
-        }
-    }, [selectedActivityId]);
+//     useEffect(() => {
+//     if (selectedActivityId && !isLoadingParticipants) {
+//         setIsLoadingParticipants(true);
+//         fetchParticipants(selectedActivityId).finally(() => setIsLoadingParticipants(false));
+//     }
+// }, [selectedActivityId]);
+
     
     
     
@@ -396,6 +400,8 @@ const Activities = () => {
                             {gymState.is_gym_open ? 'Open' : 'Close'}
                         </h3>
                     </div>
+                    {/* ✅ Добавляем QR-код под названием зала */}
+                    {/* <GymQRCode /> */}
                     <p>Zāle: {gymState.participants_count}</p>
                     {isJoined ? (
                         <button className="activity-button leave" onClick={unjoinGym}>Atcelt dalību</button>
@@ -437,7 +443,7 @@ const Activities = () => {
                     <h2 onClick={() => fetchParticipants(activity.id)}>{activity.title}</h2>
                     <p>Treneris: {activity.coach}</p>
                     <div>
-                        <p>Reitings: {activity.rating_points}</p>
+                        <p>Exp: {activity.exp_points}</p>
                         <p>Funs: {activity.currency_reward}</p>
                     </div>
                     <p>{activity.description}</p>

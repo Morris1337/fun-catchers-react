@@ -27,28 +27,67 @@ export default function Profile() {
   const [notifications, setNotifications] = useState([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [openModalUpdate, setOpenModalUpdate] = useState(false)
+  const [justLeveledUp, setJustLeveledUp] = useState(false);
+  const [lastLevel, setLastLevel] = useState(null);
+
 
   // const userId = id || localStorage.getItem('userId');
   const { user} = useContext(UserContext);
   const userId = user?.id;
 
-// Fetch Profile Data when User or ID changes
+//  Fetch Profile Data when User or ID changes
+// useEffect(() => {
+//   const fetchProfile = async () => {
+//       try {
+//           const response = await API.get(`/users/${id}`); // Используем ID из URL
+//           // console.log("🔍 Данные профиля:", response.data);
+//           setProfileData(response.data);
+//       } catch (error) {
+//           console.error("Ошибка загрузки профиля:", error);
+//       }
+//   };
+
+//   if (id) {
+//       fetchProfile();
+//   }
+// }, [id]); // Теперь useEffect будет обновляться при изменении id в URL
+
+// 1. Грузи хоть что-то, чтобы не висело "Загрузка..."
 useEffect(() => {
-  const fetchProfile = async () => {
-      try {
-          const response = await API.get(`/users/${id}`); // Используем ID из URL
-          // console.log("🔍 Данные профиля:", response.data);
-          setProfileData(response.data);
-      } catch (error) {
-          console.error("Ошибка загрузки профиля:", error);
+  if (id) {
+    API.get(`/users/${id}`, {
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem('accessToken')}`
       }
+    })
+      .then((response) => {
+        console.log("🕓 Базовый профиль загружен:", response.data);
+        setProfileData(response.data);
+      })
+      .catch((error) => console.error("Ошибка загрузки базового профиля:", error));
+  }
+}, [id]);
+
+// 2. Потом сверху грузим уже enriched профиль с EXP/LEVEL
+useEffect(() => {
+  if (!user?.id || !id || parseInt(id) !== user.id) return;
+
+  const fetchEnrichedProfile = async () => {
+    try {
+      const response = await API.get(`/users/profile`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('accessToken')}`
+        }
+      });
+      console.log("💎 Enriched профиль с EXP:", response.data);
+      setProfileData(response.data);
+    } catch (error) {
+      console.error("Ошибка загрузки EXP профиля:", error);
+    }
   };
 
-  if (id) {
-      fetchProfile();
-  }
-}, [id]); // Теперь useEffect будет обновляться при изменении id в URL
-
+  fetchEnrichedProfile();
+}, [user?.id, id]);
 
   socket.onopen = () => {
     console.log('Подключение к WebSocket установлено');
@@ -72,34 +111,56 @@ useEffect(() => {
     }
   }, []);
 
-  useEffect(() => {
-    fetchData(`/users/${id}`, setProfileData, 'Ошибка при загрузке профиля:');
-  }, [id, fetchData]);
+//   useEffect(() => {
+//     fetchData(`/users/${id}`, setProfileData, 'Ошибка при загрузке профиля:');
+//   }, [id, fetchData]);
 
-  useEffect(() => {
-    if (user?.id) {
-        fetchData(`/users/${user.id}`, setProfileData, 'Ошибка при загрузке профиля:');
-    }
-}, [user]);
-  
-  useEffect(() => {
-    if (!id) return;
+//   useEffect(() => {
+//     if (user?.id) {
+//         fetchData(`/users/${user.id}`, setProfileData, 'Ошибка при загрузке профиля:');
+//     }
+// }, [user]);
+
+useEffect(() => {
+  if (profileData && profileData.id) {
       fetchWeightHistory();
       fetchBodyMeasurementsHistory();
+  }
+}, [profileData]);  // Теперь загрузка истории происходит ТОЛЬКО после загрузки профиля
+
+  useEffect(() => {
+    if (!id) return;
+      // fetchWeightHistory();
+      // fetchBodyMeasurementsHistory();  // 🆕 Добавляем вызов загрузки истории замеров
       fetchStatistics(null);
       fetchMonthlyStats();
       console.log(`🔍 Загружаем профиль пользователя с ID: ${id}`);
-      fetchData(`/users/${id}`, setProfileData, 'Ошибка при загрузке профиля:');
+      // fetchData(`/users/${id}`, setProfileData, 'Ошибка при загрузке профиля:');
   }, [id]);
 
-  const fetchWeightHistory = async () => {
-    try {
-      const response = await API.get(`/users/${profileData.id}/weight-history`);
-      setWeightHistory(response.data);
-    } catch (error) {
-      console.error('Ошибка при загрузке истории веса:', error);
+  useEffect(() => {
+    if (profileData?.level && lastLevel !== null && profileData.level > lastLevel) {
+      setJustLeveledUp(true);
+      setTimeout(() => setJustLeveledUp(false), 3000);
     }
-  };
+    setLastLevel(profileData?.level);
+  }, [profileData?.level]);
+
+  const fetchWeightHistory = async () => {
+    if (!profileData || !profileData.id) {
+        console.warn("⚠️ [DEBUG] `profileData` еще не загружен, пропускаем fetchWeightHistory");
+        return;
+    }
+
+    try {
+        console.log("📌 [DEBUG] Загружаем историю веса для:", profileData.id);
+        const response = await API.get(`/users/${profileData.id}/weight-history`);
+        setWeightHistory(response.data);
+    } catch (error) {
+        console.error('❌ Ошибка при загрузке истории веса:', error);
+    }
+};
+
 
   const fetchMeasurements = async () => {
     try {
@@ -111,13 +172,21 @@ useEffect(() => {
   };
 
   const fetchBodyMeasurementsHistory = async () => {
-    try {
-      const response = await API.get(`/users/${profileData.id}/body-measurements-history`);
-      setBodyMeasurementsHistory(response.data);
-    } catch (error) {
-      console.error('Ошибка при загрузке истории замеров:', error);
+    if (!profileData || !profileData.id) {
+        console.warn("⚠️ [DEBUG] `profileData` еще не загружен, пропускаем fetchBodyMeasurementsHistory");
+        return;
     }
-  };
+
+    try {
+        console.log("📌 [DEBUG] Загружаем историю замеров для:", profileData.id);
+        const response = await API.get(`/users/${profileData.id}/body-measurements-history`);
+        console.log("📌 [DEBUG] Полученные данные:", response.data);
+        setBodyMeasurementsHistory(response.data);
+    } catch (error) {
+        console.error("❌ Ошибка при загрузке истории замеров:", error);
+    }
+};
+
 
   const getRandomColor = () => {
     const letters = '0123456789ABCDEF';
@@ -162,7 +231,7 @@ useEffect(() => {
       });
       alert('Награда успешно получена!');
       fetchData('/users/notifications', setNotifications, 'Ошибка при обновлении уведомлений:');
-      fetchData(`/users/${id}`, setProfileData, 'Ошибка при обновлении профиля:');
+      // fetchData(`/users/${id}`, setProfileData, 'Ошибка при обновлении профиля:');
     } catch (error) {
       console.error('Ошибка при получении награды:', error);
     }
@@ -186,33 +255,33 @@ useEffect(() => {
     setOpenModalUpdate(false);
   };
 
-  useEffect(() => {
-    if (id) {
-      fetchData(`/users/${id}`, setProfileData, 'Ошибка при загрузке профиля:');
-    }
-  }, [id, fetchData]);
+  // useEffect(() => {
+  //   if (id) {
+  //     fetchData(`/users/${id}`, setProfileData, 'Ошибка при загрузке профиля:');
+  //   }
+  // }, [id, fetchData]);
 
-  useEffect(() => {
-    const fetchProfileData = async () => {
-      const userId = localStorage.getItem('userId');
-      if (user?.id) {
-        fetchData(`/users/${user.id}`, setProfileData, 'Ошибка при загрузке профиля:');
-    }
-    };
+  // useEffect(() => {
+  //   const fetchProfileData = async () => {
+  //     const userId = localStorage.getItem('userId');
+  //     if (user?.id) {
+  //       fetchData(`/users/${user.id}`, setProfileData, 'Ошибка при загрузке профиля:');
+  //   }
+  //   };
   
-    fetchProfileData();
-  }, [user]); // Срабатывает при изменении userId
+  //   fetchProfileData();
+  // }, [user]); // Срабатывает при изменении userId
 
-  useEffect(() => {
-    if (user?.id) {
-        API.get(`/users/${user.id}`)
-            .then((response) => setProfileData(response.data))
-            .catch((error) => console.error("Ошибка загрузки профиля:", error));
-    }
-}, [user]);  // Теперь useEffect перезапустится при смене user
-useEffect(() => {
-  // console.log("🔍 [DEBUG] Загруженные данные профиля:", profileData);
-}, [profileData]);
+//   useEffect(() => {
+//     if (user?.id) {
+//         API.get(`/users/${user.id}`)
+//             .then((response) => setProfileData(response.data))
+//             .catch((error) => console.error("Ошибка загрузки профиля:", error));
+//     }
+// }, [user]);  // Теперь useEffect перезапустится при смене user
+// useEffect(() => {
+//   // console.log("🔍 [DEBUG] Загруженные данные профиля:", profileData);
+// }, [profileData]);
 
 const fetchStatistics = async (userId) => {
   try {
@@ -274,6 +343,8 @@ const handleAvatarChange = async (event) => {
     formData.append('avatar', file);
 
     try {
+      console.log("📌 [DEBUG] Отправляемые данные:", formData);
+
         const response = await API.post('/users/upload-avatar', formData, {
             headers: {
                 Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
@@ -331,12 +402,45 @@ return (
             />
           </div>
           <div>
-            <h3>Reitings: {profileData.rating}</h3>
+            {/* <h3>Reitings: {profileData.rating}</h3> */}
+            
+            {profileData && (
+              
+              <div className="exp-panel">
+                {typeof profileData.level === 'number' && (
+                  <h2>Level: {profileData.level}</h2>
+                )}
+                <div className="exp-bar-wrapper">
+                  <div className="exp-bar">
+                    <div
+                        className="exp-progress"
+                        style={{
+                          width: profileData.currentExp && profileData.nextLevelExp
+                            ? `${(profileData.currentExp / profileData.nextLevelExp) * 100}%`
+                            : "0%",
+                        }}
+                      >
+                      <span className="exp-text">
+                        {profileData.currentExp} / {profileData.nextLevelExp}
+                      </span>
+                      {justLeveledUp && (
+                        <div className="level-up-banner">
+                          🎉 Уровень повышен до {profileData.level}!
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  {/* <p>{profileData.currentExp} / {profileData.nextLevelExp} EXP до следующего уровня</p> */}
+                </div>
+              </div>
+            )}
             <h3>Funs: {profileData.currency} </h3>
           </div>
           <div className="user-info">
             <h2>{profileData.username}</h2>
+            <p><strong>Klubs:</strong> {profileData.club || "Nav norādīts"}</p> {/* ← ДОБАВЬ ЭТО */}
             <p>Vārds: {profileData.first_name} {profileData.last_name}</p>
+            <p>{profileData.role} {profileData.class}</p>
             <p>Dzimšanas datums: {moment(profileData.birth_date).format('DD/MM/YYYY')}</p>
             <p>Tālrunis:{profileData.phone}</p>
             <p>Mācību/darba vieta:{profileData.macibu_darba_vieta}</p>

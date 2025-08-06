@@ -1,5 +1,5 @@
 import React, {useState, useEffect} from 'react'
-import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Link, useNavigate, useLocation, Outlet } from 'react-router-dom'
 import FcLogo from './Logo-design_FunCatchers_2020_Agness_black-removebg-preview.png'
 import './header.scss'
 import API from '../../utils/api'
@@ -124,33 +124,56 @@ export default function () {
                     />
                     <ul className='menu-computer'>
                         <li onClick={() => handleNavigation("start")}><Link to={'/'}>Sakums</Link></li>
-                        <li id='club'>Klubs
+                        <li>Komanda
                           <ul className='submenu'>
-                            <li className='sports-menu'>Sports
-                              <ul id='kik-menu' className='submenu'>
-                                <li> <Link to={'/fighter'}>Kikbokss</Link></li>
-                              </ul>
-                            </li>
-                            <li><Link to={'/rate'}>Reitings</Link></li>
+                            <li className='sports-menu'><Link to='/komanda'>Treneri</Link></li>
+                            {/* <li><Link to={'/rate'}>Sportisti</Link>
+                            </li> */}
                           </ul>
                         </li>
-                        <li onClick={() => handleNavigation("coaches")}>Treneri</li>
-                        <li onClick={() => handleNavigation("calendar")}>Kalendars</li>
-                        <li onClick={() => handleNavigation("price")}>Pakalpojumi</li>
-                        <li onClick={() => handleNavigation("map")}>Karte</li>
+                        {/* <li onClick={() => handleNavigation("calendar")}>Kalendars</li> */}
+                        <li><Link to={'/pakalpojumi'}>Pakalpojumi</Link></li>
+                        {/* <li onClick={() => handleNavigation("map")}>Karte</li> */}
+                        <li id='club'>Citi
+                          <ul className='submenu'>
+                            <li className='sports-menu'>Spēles
+                              <ul id='kik-menu' className='submenu'>
+                                <li> <Link to={'/minecraft'}>Minectaft</Link></li>
+                              </ul>
+                            </li>
+                            {/* <li><Link to={'/rate'}>Reitings</Link></li> */}
+                          </ul>
+                        </li>
                         <li onClick={() => handleNavigation("contact")}>Kontakti</li>
+                        <li><Link to={'/fcShop'}>Veikals</Link></li>
                     </ul>
                     <ul className={`menu-mobile ${isMenuOpen ? 'open': ''}`}>
                         <div onClick={handleAccountClick} className='account-logo-mobile' style={{ cursor: 'pointer' }}>
                           <Link><img src={isAuthenticated ? AccIn : Acc} alt="" /></Link>
                         </div>
                         <li onClick={closeAllMenus}><Link to={'/'}>Sakums</Link></li>
-                        <li 
+                        <li onClick={toggleClub}
+                        className={openClub ? 'open' : ''}>
+                                Komanda
+                                <ul id='kik-menu' className='submenu'>
+                                  <li onClick={closeAllMenus}> <Link to='/komanda'>Treneri</Link></li>
+                                </ul>
+                            </li>
+                            {/* <li onClick={closeAllMenus}>
+                                <Link to="#calendar">Kalendārs</Link>
+                            </li> */}
+                            <li onClick={closeAllMenus}>
+                               <Link to={'/pakalpojumi'}>Pakalpojumi</Link>
+                            </li>
+                            {/* <li onClick={closeAllMenus}>
+                                <Link to="#map">Karte</Link>
+                            </li> */}
+                            <li 
                         id='club' 
                         onClick={toggleClub}
                         className={openClub ? 'open' : ''}
                         >
-                          Klubs
+                          Citi
                             <ul className='submenu'>
                             <li 
                               className={`sports-menu ${
@@ -161,29 +184,18 @@ export default function () {
                                   toggleSports();
                               }}
                           >
-                            Sports
+                            Spēles
                               <ul id='kik-menu' className='submenu'>
-                                <li onClick={closeAllMenus}> <Link to={'/fighter'}>Kikbokss</Link></li>
+                                <li onClick={closeAllMenus}> <Link to={'/minecraft'}>Minectaft</Link></li>
                               </ul>
                             </li>
-                            <li><Link to={'/rate'}>Reitings</Link></li>
+                            {/* <li><Link to={'/rate'}>Reitings</Link></li> */}
                           </ul>
                         </li>
-                        <li onClick={closeAllMenus}>
-                                <Link to="#coaches">Treneri</Link>
-                            </li>
-                            <li onClick={closeAllMenus}>
-                                <Link to="#calendar">Kalendārs</Link>
-                            </li>
-                            <li onClick={closeAllMenus}>
-                                <Link to="#price">Pakalpojumi</Link>
-                            </li>
-                            <li onClick={closeAllMenus}>
-                                <Link to="#map">Karte</Link>
-                            </li>
                             <li onClick={closeAllMenus}>
                                 <Link to="#contact-mobile">Kontakti</Link>
                             </li>
+                            <li onClick={closeAllMenus}><Link to={'/fcShop'}>Veikals</Link></li>
                     </ul>
                 </div>
                 <div className='language-block'></div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import DatePicker from "react-multi-date-picker";
 import axios from 'axios';
 import API from '../../../utils/api';
 
@@ -7,24 +8,20 @@ const CreateActivity = () => {
     const [formData, setFormData] = useState({
         title: '',
         description: '',
+        location: '',
         start_time: '',
         end_time: '',
         max_participants: '',
-        rating_points: '',
+        exp_points: '',
         currency_reward: '',
         status: '',
         coach: '',
-        is_marathon: false // ✅ Теперь оно всегда будет либо true, либо false
-
+        is_marathon: false, // ✅ Теперь оно всегда будет либо true, либо false
+        show_on_main: false
     });
-    
-
-    // const [isGymOpen, setIsGymOpen] = useState(false);
-
-    // const handleChange = (e) => {
-    //     const { name, value } = e.target;
-    //     setFormData((prev) => ({ ...prev, [name]: value }));
-    // };
+    const [templates, setTemplates] = useState([]);
+    const [selectedDates, setSelectedDates] = useState([]);
+    const [imageFile, setImageFile] = useState(null);
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;
@@ -33,78 +30,130 @@ const CreateActivity = () => {
             [name]: type === 'checkbox' ? checked : value // Обрабатываем чекбокс
         }));
     };
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        try {
-            const preparedData = {
-                ...formData,
-                start_time: new Date(formData.start_time).toISOString(),
-                end_time: new Date(formData.end_time).toISOString(),
-                // start_time: formData.start_time, // Оставляем как есть
-                // end_time: formData.end_time,     // Оставляем как есть
-                max_participants: Number(formData.max_participants),
-                rating_points: Number(formData.rating_points),
-                currency_reward: Number(formData.currency_reward),
-                status: formData.status.toLowerCase(),
-                is_marathon: formData.is_marathon // ✅ Проверяем, передается ли значение
-            };
-            console.log('Prepared Data:', preparedData); // Добавляем вывод в консоль
-    
-            const response = await API.post('/activities/create', preparedData, {
-                headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
-            });
-            console.log(response);
-            alert('Activity created successfully');
-            setFormData({
-                title: '',
-                description: '',
-                start_time: '',
-                end_time: '',
-                max_participants: '',
-                rating_points: '',
-                currency_reward: '',
-                status: '',
-                coach: '', // Добавляем поле для выбора тренера
-                is_marathon: false // Добавляем флаг марафона
-            });
-        } catch (error) {
-            console.error('Error creating activity:', error);
-            alert(error.response?.data?.message || 'Failed to create activity');
-        }
-    };
+
+const handleSubmit = async (e) => {
+  e.preventDefault();
+
+  if (selectedDates.length === 0) {
+    alert('Пожалуйста, выберите хотя бы одну дату.');
+    return;
+  }
+
+  try {
+    const [startHours, startMinutes] = formData.start_time.split(':').map(Number);
+    const [endHours, endMinutes] = formData.end_time.split(':').map(Number);
+    const duration = (endHours * 60 + endMinutes) - (startHours * 60 + startMinutes);
+    if (duration <= 0) {
+      alert("⛔ Время окончания должно быть позже начала.");
+      return;
+    }
+
+    const dates = selectedDates.map(date => {
+      const d = new Date(date.toDate());
+      d.setHours(startHours, startMinutes, 0, 0);
+      return d.toISOString();
+    });
+
+    const formPayload = new FormData();
+    formPayload.append('title', formData.title);
+    formPayload.append('description', formData.description);
+    formPayload.append('location', formData.location || '');
+    formPayload.append('coach', formData.coach);
+    formPayload.append('exp_points', formData.exp_points);
+    formPayload.append('currency_reward', formData.currency_reward);
+    formPayload.append('max_participants', formData.max_participants);
+    formPayload.append('duration', duration);
+    formPayload.append('status', formData.status);
+    formPayload.append('is_marathon', formData.is_marathon);
+    formPayload.append('show_on_main', formData.show_on_main);
+    formPayload.append('dates', JSON.stringify(dates));
+
+    if (imageFile) {
+      formPayload.append('image', imageFile);
+    }
+
+    const response = await API.post('/activities/create-multiple', formPayload, {
+      headers: {
+        Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
+        'Content-Type': 'multipart/form-data'
+      }
+    });
+
+    alert('Активности успешно созданы!');
+    setFormData({
+      title: '',
+      description: '',
+      location: '',
+      start_time: '',
+      end_time: '',
+      max_participants: '',
+      exp_points: '',
+      currency_reward: '',
+      status: '',
+      coach: '',
+      is_marathon: false,
+      show_on_main: false
+    });
+    setSelectedDates([]);
+    setImageFile(null);
+  } catch (error) {
+    console.error('Ошибка при создании активности:', error);
+    alert(error.response?.data?.message || 'Ошибка при создании активности');
+  }
+};
+
 
     const trainers = [
         'Aleksandrs Aleksejenko',
         'Nastja Kožukovska',
         'Iļja Kožukovskis',
         'Viktorija Dangele',
-        'Iļja Plonskis'
+        'Iļja Plonskis',
+        'Matveii Nikitenko',
+        'Milana Loginova'
     ];
 
-    // const toggleGymState = async () => {
-    //     try {
-    //         const newState = !gymState.is_gym_open;
-    //         const response = await API.post('/activities/toggle-gym', { isOpen: newState });
-    //         setGymState(response.data.gym);
-    //         alert(`Зал ${response.data.gym.is_gym_open ? 'открыт' : 'закрыт'}.`);
-    //     } catch (error) {
-    //         console.error('Ошибка при переключении состояния зала:', error);
-    //         alert('Не удалось переключить состояние зала.');
-    //     }
-    // };
-
-    // const fetchGymState = async () => {
-    //     try {
-    //         const response = await API.get('/activities/gym-state');
-    //         setGymState(response.data);
-    //     } catch (error) {
-    //         console.error('Ошибка при загрузке состояния зала:', error);
-    //     }
-    // };
-
-    // useEffect(() => {
-    //     fetchGymState();
-    // }, []);
+    const handleSaveTemplate = async () => {
+        try {
+            await API.post('/activities/save-template', formData, {
+                headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+            });
+            alert('Шаблон сохранён!');
+        } catch (error) {
+            console.error('Ошибка сохранения шаблона:', error);
+            alert('Ошибка при сохранении шаблона');
+        }
+    };
+    
+    useEffect(() => {
+        const fetchTemplates = async () => {
+            try {
+                const response = await API.get('/activities/templates', {
+                    headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+                });
+                setTemplates(response.data);
+            } catch (error) {
+                console.error('Ошибка загрузки шаблонов:', error);
+            }
+        };
+    
+        fetchTemplates();
+    }, []);
+    
+    const applyTemplate = (template) => {
+        setFormData({
+            title: template.title,
+            description: template.description,
+            start_time: template.start_time,
+            end_time: template.end_time,
+            max_participants: template.max_participants,
+            exp_points: template.exp_points,
+            currency_reward: template.currency_reward,
+            status: template.status,
+            coach: template.coach,
+            is_marathon: template.is_marathon,
+        });
+    };
 
     return (
         <div className="create-activity">
@@ -113,20 +162,27 @@ const CreateActivity = () => {
                 <input
                     type="text"
                     name="title"
-                    placeholder="Title"
+                    placeholder="Title/Название"
                     value={formData.title}
                     onChange={handleChange}
                     required
                 />
                 <textarea
                     name="description"
-                    placeholder="Description"
+                    placeholder="Description/Описание"
                     value={formData.description}
                     onChange={handleChange}
                     required
                 ></textarea>
                 <input
-                    type="datetime-local"
+                    type="text"
+                    name="location"
+                    placeholder="Norises vieta/Место(необязательно)"
+                    value={formData.location || ''}
+                    onChange={handleChange}
+                />
+                <input
+                    type="time"
                     name="start_time"
                     placeholder="Start Time"
                     value={formData.start_time}
@@ -134,12 +190,18 @@ const CreateActivity = () => {
                     required
                 />
                 <input
-                    type="datetime-local"
+                    type="time"
                     name="end_time"
                     placeholder="End Time"
                     value={formData.end_time}
                     onChange={handleChange}
                     required
+                />
+                <DatePicker
+                    multiple
+                    value={selectedDates}
+                    onChange={setSelectedDates}
+                    format="YYYY-MM-DD"
                 />
                 <input
                     type="number"
@@ -151,16 +213,16 @@ const CreateActivity = () => {
                 />
                 <input
                     type="number"
-                    name="rating_points"
-                    placeholder="Rating Points"
-                    value={formData.rating_points}
+                    name="exp_points"
+                    placeholder="EXP Points"
+                    value={formData.exp_points}
                     onChange={handleChange}
                     required
                 />
                 <input
                     type="number"
                     name="currency_reward"
-                    placeholder="Currency Reward"
+                    placeholder="FUNS Currency Reward"
                     value={formData.currency_reward}
                     onChange={handleChange}
                     required
@@ -190,14 +252,32 @@ const CreateActivity = () => {
                 Это марафон?
             </label>
                 <button type="submit">Create</button>
+                <button type="button" onClick={handleSaveTemplate}>Сохранить как шаблон</button>
+
             </form>
-            {/* <div className="gym-toggle">
-                <h3>Управление залом</h3>
-                <button onClick={toggleGymState}>
-                    {gymState?.is_gym_open ? 'Закрыть зал' : 'Открыть зал'}
-                </button>
-                <p>Зал сейчас: {gymState?.is_gym_open ? 'Открыт' : 'Закрыт'}</p>
-            </div> */}
+            <label>
+                <input
+                    type="checkbox"
+                    name="show_on_main"
+                    checked={formData.show_on_main || false}
+                    onChange={handleChange}
+                />
+                Parādīt galvenajā lapā/На главной странице?
+            </label>
+            <input
+            type="file"
+            accept="image/*"
+            onChange={(e) => setImageFile(e.target.files[0])}
+            />
+            <div>
+                <h3>Выберите шаблон:</h3>
+                {templates.map(template => (
+                    <button key={template.id} onClick={() => applyTemplate(template)}>
+                        {template.title}
+                    </button>
+                ))}
+            </div>
+
         </div>
     );
 };

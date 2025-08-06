@@ -110,6 +110,9 @@ export default function Fighter() {
                   discipline={fighter.discipline}
                   activityRate={fighter.activity_rate}
                   wight={fighter.weight}
+                  role={fighter.role}
+                  fighterClass={fighter.class}
+                  club={fighter.club} // ← добавь
                 />
               ))}
             </div>

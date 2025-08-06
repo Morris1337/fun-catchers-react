@@ -27,4 +27,10 @@ router.post('/daily-task', authenticateToken, requirePermission('manage_maratons
 // Получить список ежедневных заданий
 router.get('/daily-tasks', marathonController.getDailyTasks);
 
+// Отметить дейлик как выполненный
+router.post('/complete-task', authenticateToken, marathonController.completeDailyTask);
+
+// Получить список выполненных заданий
+router.get('/completed-tasks', authenticateToken, marathonController.getCompletedTasks);
+
 module.exports = router;

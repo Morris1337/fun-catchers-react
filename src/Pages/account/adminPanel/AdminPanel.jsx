@@ -8,8 +8,11 @@ const AdminPanel = () => {
     const [users, setUsers] = useState([]);
     const [selectedUser, setSelectedUser] = useState(null);
     const [selectedRole, setSelectedRole] = useState('');
-    const [rating, setRating] = useState(0);
+    const [selectedClass, setSelectedClass] = useState('');
+    const [exp, setExp] = useState(0);
     const [currency, setCurrency] = useState(0);
+    const [roles, setRoles] = useState([]);
+    const [classes, setClasses] = useState([]);
 
     const fetchStatuses = async () => {
         try {
@@ -24,29 +27,49 @@ const AdminPanel = () => {
 
     const fetchUsers = async () => {
         try {
-            const response = await fetch('https://fc-server.zapto.org/api/users/', {
+            const response = await axios.get('https://fc-server.zapto.org/api/users/', {
                 headers: {
                     Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
                 },
             });
-            const data = await response.json();
-            console.log('Loaded users:', data); // Логируем полученные данные
-            setUsers(data); // Сохраняем полученные данные
+            setUsers(response.data);
         } catch (error) {
             console.error('Ошибка загрузки пользователей:', error);
         }
     };
 
-    const addStatus = async (newStatus) => {
+    const fetchRoles = async () => {
         try {
-            await axios.post('/api/admin/statuses', { status: newStatus }, {
+            const response = await axios.get('https://fc-server.zapto.org/api/users/roles', {
                 headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
             });
-            fetchStatuses();
+            setRoles(response.data);
         } catch (error) {
-            console.error('Error adding status:', error);
+            console.error('Ошибка загрузки ролей:', error);
         }
     };
+
+    const fetchClasses = async () => {
+        try {
+            const response = await axios.get('https://fc-server.zapto.org/api/users/classes', {
+                headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+            });
+    
+            const classesData = response.data?.classes || [];
+            setClasses(classesData);
+        } catch (error) {
+            console.error('Ошибка загрузки классов:', error);
+            setClasses([]);
+        }
+    };
+
+    useEffect(() => {
+        fetchRoles();
+        fetchClasses();
+        fetchStatuses();
+        fetchUsers();
+    }, []);
+
     const handleRoleChange = async () => {
         if (!selectedUser || !selectedRole) {
             return alert('Выберите пользователя и роль');
@@ -67,10 +90,25 @@ const AdminPanel = () => {
         }
     };
 
-    useEffect(() => {
-        fetchStatuses();
-        fetchUsers();
-    }, []);
+    const handleClassChange = async () => {
+        if (!selectedUser || !selectedClass) {
+            return alert('Выберите пользователя и класс');
+        }
+
+        try {
+            const response = await axios.post(
+                'https://fc-server.zapto.org/api/users/update-class',
+                { userId: selectedUser, newClass: selectedClass },
+                {
+                    headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
+                }
+            );
+            alert(response.data.message);
+            fetchUsers();
+        } catch (error) {
+            console.error('Ошибка обновления класса пользователя:', error);
+        }
+    };
 
     const handleSubmit = async () => {
         if (!selectedUser) {
@@ -78,20 +116,16 @@ const AdminPanel = () => {
         }
 
         try {
-            const response = await fetch('https://fc-server.zapto.org/api/users/update-stats', {
-                method: 'POST',
+            const response = await axios.post('https://fc-server.zapto.org/api/users/update-stats', {
+                userId: selectedUser,
+                expPoints: parseInt(exp, 10) || 0,
+                currency: parseInt(currency, 10) || 0,
+            }, {
                 headers: {
-                    'Content-Type': 'application/json',
                     Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
                 },
-                body: JSON.stringify({
-                    userId: selectedUser,
-                    ratingPoints: parseInt(rating, 10) || 0,
-                    currency: parseInt(currency, 10) || 0,
-                }),
             });
-            const result = await response.json();
-            alert(result.message);
+            alert(response.data.message);
         } catch (error) {
             console.error('Ошибка обновления данных пользователя:', error);
         }
@@ -101,7 +135,7 @@ const AdminPanel = () => {
         <div className='conteiner-admin-panel'>
             <div>
                 <h1>Administrācijas panelis</h1>
-                <h2>Statuses</h2>
+                {/* <h2>Statuses</h2>
                 <ul>
                     {statuses.map(status => <li key={status}>{status}</li>)}
                 </ul>
@@ -111,7 +145,7 @@ const AdminPanel = () => {
                     onKeyDown={(e) => {
                         if (e.key === 'Enter') addStatus(e.target.value);
                     }}
-                />
+                /> */}
             </div>
             <div>
                 <h2>Points</h2>
@@ -129,23 +163,43 @@ const AdminPanel = () => {
                         ))}
                     </select>
                 </div>
+
+                {/* Выбор роли */}
                 <div>
                     <label>Выберите новую роль:</label>
                     <select onChange={(e) => setSelectedRole(e.target.value)}>
                         <option value="">--Выберите роль--</option>
-                        <option value="admin">Админ</option>
-                        <option value="coach">Тренер</option>
-                        <option value="user">Пользователь</option>
+                        {roles.map(role => (
+                            <option key={role} value={role}>{role}</option>
+                        ))}
                     </select>
                 </div>
                 <button onClick={handleRoleChange}>Сменить роль</button>
+
+                {/* Выбор класса */}
                 <div>
-                    <label htmlFor="ratingInput">Rating Points</label>
+                    <label>Выберите новый класс:</label>
+                    <select onChange={(e) => setSelectedClass(e.target.value)}>
+                        <option value="">--Выберите класс--</option>
+                        {Array.isArray(classes) ? (
+                            classes.map(classItem => (
+                                <option key={classItem} value={classItem}>{classItem}</option>
+                            ))
+                        ) : (
+                            <option disabled>Ошибка загрузки классов</option>
+                        )}
+                    </select>
+                </div>
+                <button onClick={handleClassChange}>Сменить класс</button>
+
+                {/* Обновление рейтинга и валюты */}
+                <div>
+                    <label htmlFor="expInput">Exp Points</label>
                     <input
                         type="number"
-                        id="ratingInput"
-                        value={rating}
-                        onChange={(e) => setRating(e.target.value)}
+                        id="expInput"
+                        value={exp}
+                        onChange={(e) => setExp(e.target.value)}
                     />
                 </div>
 

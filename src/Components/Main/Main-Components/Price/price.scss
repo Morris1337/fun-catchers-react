@@ -1,3 +1,6 @@
+#price{
+    color: white;
+}
 .price-conteiner{
     margin-top: 100px;
     .price-list {
@@ -16,6 +19,7 @@
                 font-size: 30px;
                 display: flex;
                 align-items: center;
+                color: white;
             }
             h4{
                 font-size: 25px;
@@ -62,6 +66,8 @@
                 height: 80px;
                 display: flex;
                 align-items: center;
+                color: white;
+
             }
             h4{
                 font-size: 25px;

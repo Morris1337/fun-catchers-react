@@ -10,11 +10,79 @@
     @media screen and (max-width:420px){
       width: 100%;
     }
-    h1{color: black;}
-
+    h1{color: black;
+    }
   }
 
+  .exp-panel {
+    height: fit-content;
+    margin: 20px 0;
+    background: #e0e0e0;
+    padding: 20px;
+    border-radius: 16px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.3);
+    color: #fff;
+    text-align: center;
+    h2{
+      margin-top: 15px;
+      font-size: 25px;
+      margin-bottom: 15px;
+    }
+    p{
+      color: black;
+    }
+  }
   
+  .exp-bar-wrapper {
+    margin-top: 10px;
+  }
+  
+  .exp-bar {
+    width: 100%;
+    height: 25px;
+    background-color: #e0e0e0;
+    border-radius: 12px;
+    overflow: hidden;
+    border: solid black;
+  }
+  
+  .exp-progress {
+    height: 100%;
+    background: linear-gradient(90deg, #00d0ff, #8e2de2);
+    transition: width 0.5s ease;
+  }
+
+  .level-up-banner {
+    background: linear-gradient(90deg, #FFD700, #FF8C00);
+    padding: 15px;
+    color: black;
+    font-weight: bold;
+    font-size: 1.2rem;
+    border-radius: 12px;
+    box-shadow: 0 0 10px gold;
+    animation: slideIn 0.5s ease, fadeOut 2.5s ease 0.5s forwards;
+    margin-bottom: 10px;
+  }
+  
+  @keyframes slideIn {
+    from {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  
+  @keyframes fadeOut {
+    to {
+      opacity: 0;
+      transform: scale(1.1);
+    }
+  }
+  
+
   .update-btn {
     background-color: #0056b3;
     color: white;
@@ -201,7 +269,7 @@
     }
   }
 
-  .modal-overlay {
+  .modal-overlay-measurements {
     position: fixed;
     top: 0;
     left: 0;
@@ -224,9 +292,11 @@
     }
   }
   
-  .modal-content {
+  .modal-content-measurements {
     background: #fff;
     padding: 20px;
+    max-height: 80vh; // Ограничиваем высоту окна
+  overflow-y: auto; // Добавляем вертикальную прокрутку
     border-radius: 8px;
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
     width: 400px;
@@ -295,3 +365,4 @@
 .notifications-section li button:hover {
     background-color: #45a049;
 }
+

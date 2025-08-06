@@ -1,4 +1,33 @@
+const db = require('../config/db'); // твой кастомный sequelize instance
+const { QueryTypes } = require('sequelize'); // enum из библиотеки
 const { rolePermissions, extraRolePermissions } = require('../middleware/roleMiddleware'); // ✅ Импортируем роли
+const { User, Level } = require('../models');
+
+// async function calculateLevelSequelize(exp, LevelModel) {
+//   const sequelizeLevels = await LevelModel.findAll({ order: [['exp_required', 'ASC']] });
+//   const levels = sequelizeLevels.map(level => level.dataValues); // 💥 ключевая строка
+
+//   let level = 1;
+//   let nextExp = levels[0].exp_required;
+
+//   for (let i = 0; i < levels.length; i++) {
+//     if (exp >= levels[i].exp_required) {
+//       level = levels[i].level;
+//       nextExp = levels[i + 1]?.exp_required || levels[i].exp_required;
+//     } else {
+//       break;
+//     }
+//   }
+
+//   const currentLevelExpStart = levels.find(l => l.level === level)?.exp_required || 0;
+
+//   return {
+//     level,
+//     currentExp: exp - currentLevelExpStart,
+//     nextLevelExp: nextExp - currentLevelExpStart
+//   };
+// }
+
 
 
 const _ = require('lodash'); // Если используешь lodash
@@ -46,7 +75,7 @@ const assignRandomAvatar = (user) => {
 // Получение всех пользователей
 const handleGetUsers = async (req, res) => {
   try {
-    const users = await pool.query('SELECT id, username, first_name, last_name, birth_date, gender, email, role, weight, category, nodarbibas, rating FROM users ORDER BY rating DESC');
+    const users = await pool.query('SELECT id, username, first_name, last_name, birth_date, gender, email, role, weight, category, nodarbibas, club, exp FROM users ORDER BY exp DESC');
     const formattedUsers = users.rows.map(user => {
       let parsedNodarbibas;
 
@@ -147,196 +176,139 @@ const markNotificationAsRead = async (req, res) => {
   }
 };
 
+const getRolesFromDB = async (req, res) => {
+  try {
+    const result = await pool.query('SELECT name FROM roles'); // Загружаем роли из БД
+    const roles = result.rows.map(row => row.name); // Преобразуем в массив строк
+    res.json(roles);
+  } catch (error) {
+    console.error('Ошибка при загрузке ролей из БД:', error);
+    res.status(500).json({ message: 'Ошибка сервера' });
+  }
+};
 
 const jwt = require('jsonwebtoken');
 
 const getProfile = async (req, res) => {
   try {
     const token = req.headers.authorization?.split(' ')[1];
-    if (!token) {
-      return res.status(401).json({ message: '❌ Нет токена в запросе!' });
-    }
+    if (!token) return res.status(401).json({ message: '❌ Нет токена!' });
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const userId = decoded.id;
 
-    const result = await pool.query(
-      `SELECT TO_CHAR(birth_date, 'YYYY-MM-DD') AS birth_date, 
-              id, username, email, first_name, last_name, 
-              macibu_darba_vieta, weight, role, class, category, phone, 
-              gender, nodarbibas, profile_picture, 
-              COALESCE(extra_roles, ARRAY[]::varchar[]) AS extra_roles
-       FROM users 
-       WHERE id = $1`,
-      [userId]
-    );
+    const user = await User.findByPk(userId, { raw: true });
+    if (!user) return res.status(404).json({ message: 'Пользователь не найден' });
 
-    if (result.rows.length === 0) {
-      return res.status(404).json({ message: '❌ Пользователь не найден!' });
-    }
-
-    let user = result.rows[0];
-
-    if (!user.role) {
-      console.error("❌ Ошибка: `user.role` не определен!");
-      return res.status(500).json({ message: "Ошибка сервера: роль не найдена" });
-    }
-
+    // Устанавливаем класс по умолчанию
     if (!user.class) {
-      // console.warn(`⚠️ Пользователь ${user.username} (${user.id}) не имеет класса! Устанавливаем 'E'.`);
-      // user.class = 'E';
-      await pool.query(`UPDATE users SET class = 'E' WHERE id = $1`, [user.id]);
+      user.class = 'E';
+      await User.update({ class: 'E' }, { where: { id: userId } });
       user.class = 'E';
     }
 
-    const permissionsResult = await pool.query(
-      `SELECT permission FROM role_class_permissions WHERE role = $1 AND class = $2`,
-      [user.role, user.class]
+    const exp = user.exp || 0;
+
+    // 🔁 Уровень через SQL-функцию
+    const [levelInfo] = await db.query(
+      'SELECT * FROM calculate_level($1)',
+      {
+        bind: [exp],
+        type: QueryTypes.SELECT
+      }
     );
 
-    const classPermissions = Array.isArray(permissionsResult.rows)
-      ? permissionsResult.rows.map(row => row.permission)
-      : [];
+    const level = levelInfo?.level ?? 1;
+    const currentExp = levelInfo?.current_exp ?? 0;
+    const nextLevelExp = levelInfo?.next_level_exp ?? 0;
 
-    const baseRolePermissions = Array.isArray(rolePermissions[user.role])
-      ? rolePermissions[user.role]
-      : [];
+    // 🧩 Обработка extra_roles как массива
+  const rolesArray = Array.isArray(user.extra_roles) ? user.extra_roles : [];
+const pgArray = `{${rolesArray.join(',')}}`;
 
-    let extraPermissions = [];
-    const userExtraRoles = Array.isArray(user.extra_roles) ? user.extra_roles : [];
-    for (let extraRole of userExtraRoles) {
-      extraPermissions.push(...(Array.isArray(extraRolePermissions[extraRole]) ? extraRolePermissions[extraRole] : []));
-    }
+const [classPermissionsRaw, rolePermissionsRaw, extraPermissionsRaw] = await Promise.all([
+  db.query(
+    `SELECT permission FROM role_class_permissions WHERE role = :role AND class = :class`,
+    { replacements: { role: user.role, class: user.class }, type: QueryTypes.SELECT }
+  ),
+  db.query(
+    `SELECT permission FROM role_permissions WHERE role = :role`,
+    { replacements: { role: user.role }, type: QueryTypes.SELECT }
+  ),
+  rolesArray.length
+    ? db.query(
+        `SELECT permission FROM role_permissions WHERE role = ANY(:roles)`,
+        { replacements: { roles: pgArray }, type: QueryTypes.SELECT }
+      )
+    : [[]]
+]);
 
-    const allPermissions = [...new Set([...classPermissions, ...baseRolePermissions, ...extraPermissions])];
 
-    console.log("📌 [DEBUG] Итоговые permissions:", allPermissions);
+
+    const permissions = [
+      ...classPermissionsRaw.map(p => p.permission),
+      ...rolePermissionsRaw.map(p => p.permission),
+      ...extraPermissionsRaw.map(p => p.permission)
+    ];
 
     res.json({
       ...user,
-      permissions: allPermissions
+      level,
+      currentExp,
+      nextLevelExp,
+      permissions: [...new Set(permissions)]
     });
 
   } catch (err) {
-    console.error('❌ Ошибка сервера:', err.message);
-    res.status(500).json({ message: 'Ошибка сервера' });
+    console.error("❌ Ошибка getProfile:", err);
+    res.status(500).json({ message: 'Ошибка сервера', detail: err.message });
   }
 };
-
-// const getUserPermissions = async (req, res) => {
-//   try {
-//       const userId = req.user?.id;
-//       if (!userId) {
-//           return res.status(400).json({ message: "User ID is missing in request" });
-//       }
-
-//       const userQuery = await pool.query(
-//           `SELECT role, class, COALESCE(extra_roles, ARRAY[]::varchar[]) AS extra_roles 
-//            FROM users WHERE id = $1`, 
-//           [userId]
-//       );
-
-//       if (userQuery.rows.length === 0) {
-//           return res.status(404).json({ message: "User not found" });
-//       }
-
-//       const { role, class: userClass, extra_roles } = userQuery.rows[0];
-
-//       console.log(`🔍 [DEBUG] Пользователь: role=${role}, class=${userClass}, extra_roles=${extra_roles}`);
-
-//       // Получаем разрешения по роли
-//       const rolePermissionsQuery = await pool.query(
-//           `SELECT permission FROM role_permissions WHERE role = $1`,
-//           [role]
-//       );
-
-//       const rolePermissions = rolePermissionsQuery.rows.map(row => row.permission) || [];
-
-//       // Получаем разрешения по классу (если есть)
-//       let classPermissions = [];
-//       if (userClass) {
-//           const classPermissionsQuery = await pool.query(
-//               `SELECT permission FROM role_class_permissions WHERE role = $1 AND class = $2`,
-//               [role, userClass]
-//           );
-//           classPermissions = classPermissionsQuery.rows.map(row => row.permission) || [];
-//       }
-
-//       // Получаем разрешения для доп.ролей
-//       let extraPermissions = [];
-//       if (Array.isArray(extra_roles) && extra_roles.length > 0) {
-//           const extraRolesPermissionsQuery = await pool.query(
-//               `SELECT permission FROM role_permissions WHERE role = ANY($1)`,
-//               [extra_roles]
-//           );
-//           extraPermissions = extraRolesPermissionsQuery.rows.map(row => row.permission) || [];
-//       }
-
-//       // Собираем все разрешения
-//       const allPermissions = [...new Set([...rolePermissions, ...classPermissions, ...extraPermissions])];
-
-//       console.log(`✅ [DEBUG] Итоговые permissions:`, allPermissions);
-
-//       res.json({ permissions: allPermissions });
-
-//   } catch (error) {
-//     console.error("❌ Ошибка при получении разрешений:", error.stack);
-//     res.status(500).json({ message: "Ошибка сервера", error: error.message });
-// }
-// };
 
 
 const updateProfile = async (req, res) => {
   try {
-    const token = req.headers.authorization?.split(" ")[1];
-    if (!token) {
-      return res.status(401).json({ message: "No token provided" });
+    let userId = req.body.userId;
+
+    // Получение ID из токена, если не передан явно
+    if (!userId) {
+      const token = req.headers.authorization?.split(" ")[1];
+      if (!token) return res.status(401).json({ message: "No token provided" });
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      userId = decoded.id;
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const userId = decoded.id;
+    const user = await User.findByPk(userId);
+    if (!user) return res.status(404).json({ message: "User not found" });
 
-    const {
-  first_name,
-  last_name,
-  birth_date,
-  macibu_darba_vieta,
-  phone,
-  gender,
-  weight,
-  nodarbibas,
-  body_measurements, // Добавляем поле
-} = req.body;
-// console.log('Полученные данные:', req.body);
+    const fieldsToUpdate = {};
 
-const updatedUser = await pool.query(
-  `UPDATE users 
-   SET first_name = $1, last_name = $2, birth_date = $3,
-       macibu_darba_vieta = $4, phone = $5, gender = $6,
-       weight = $7, nodarbibas = $8, body_measurements = $9
-   WHERE id = $10 RETURNING *`,
-  [
-    first_name,
-    last_name,
-    birth_date,
-    macibu_darba_vieta,
-    phone,
-    gender,
-    weight,
-    JSON.stringify(nodarbibas), // Если это массив
-    JSON.stringify(body_measurements), // Преобразуем в JSON
-    userId,
-  ]
-);
-// console.log('Обновлённые данные:', updatedUser.rows[0]); // Проверьте, что данные обновлены
+    // Только обновляем, если поле действительно пришло
+    const updatableFields = [
+      "first_name", "last_name", "birth_date", "macibu_darba_vieta",
+      "phone", "gender", "weight", "nodarbibas", "body_measurements", "club"
+    ];
+
+    for (const field of updatableFields) {
+      if (req.body[field] !== undefined) {
+        fieldsToUpdate[field] = req.body[field];
+      }
+    }
+
+    // Отдельно обрабатываем пароль Minecraft
+    if (req.body.minecraft_password) {
+      fieldsToUpdate.minecraft_password = req.body.minecraft_password; // без хэширования
+    }
+
+    await user.update(fieldsToUpdate);
 
     res.json({
-      message: "Profile updated successfully",
-      user: updatedUser.rows[0],
+      message: "Профиль успешно обновлён",
+      user,
     });
   } catch (err) {
-    console.error("Ошибка при обновлении профиля:", err);
-    res.status(500).json({ message: "Server error" });
+    console.error("❌ Sequelize UPDATE error:", err);
+    res.status(500).json({ message: "Ошибка сервера", error: err.message });
   }
 };
 
@@ -378,18 +350,49 @@ const getWeightHistory = async (req, res) => {
 };
 
 const recordWeight = async (req, res) => {
-  const { userId, weight } = req.body;
+  let { userId, weight } = req.body;
+
+  if (!userId) {
+    const token = req.headers.authorization?.split(" ")[1];
+    if (!token) {
+      return res.status(401).json({ message: "No token provided" });
+    }
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      userId = decoded.id;
+    } catch (err) {
+      return res.status(403).json({ message: "Invalid token" });
+    }
+  }
+
+  if (!weight) {
+    return res.status(400).json({ message: "Weight is required" });
+  }
+
   try {
-      await pool.query(
-          'INSERT INTO weight_history (user_id, weight) VALUES ($1, $2)',
-          [userId, weight]
-      );
-      res.json({ message: 'Вес успешно обновлен' });
+    await pool.query(
+      "INSERT INTO weight_history (user_id, weight) VALUES ($1, $2)",
+      [userId, weight]
+    );
+
+    // ✅ Теперь обновляем текущий вес пользователя
+    const result = await pool.query(
+      "UPDATE users SET weight = $1 WHERE id = $2 RETURNING weight",
+      [weight, userId]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    console.log(`✅ [DEBUG] Вес успешно обновлен: ${result.rows[0].weight}`);
+    res.json({ message: "Вес успешно обновлен", weight: result.rows[0].weight });
   } catch (err) {
-      console.error('Ошибка при записи веса:', err);
-      res.status(500).json({ message: 'Ошибка сервера' });
+    console.error("Ошибка при записи веса:", err);
+    res.status(500).json({ message: "Ошибка сервера" });
   }
 };
+
 
 // Получение истории замеров
 const getBodyMeasurements = async (req, res) => {
@@ -458,55 +461,102 @@ const getBodyMeasurementsHistory = async (req, res) => {
 };
 
 const recordBodyMeasurements = async (req, res) => {
-  const { userId, measurements } = req.body;
+  let { userId, measurements } = req.body;
 
-  if (!userId || !measurements) {
-      return res.status(400).json({ message: "User ID and measurements are required" });
+  if (!userId) {
+    const token = req.headers.authorization?.split(" ")[1];
+    if (!token) {
+      return res.status(401).json({ message: "No token provided" });
+    }
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      userId = decoded.id;
+    } catch (err) {
+      return res.status(403).json({ message: "Invalid token" });
+    }
   }
 
-  try {
-      const queryText = `
-          INSERT INTO body_measurements_history (user_id, measurements)
-          VALUES ($1, $2)
-      `;
-      await pool.query(queryText, [userId, JSON.stringify(measurements)]);
-      res.status(201).json({ message: "Measurements saved successfully" });
-  } catch (error) {
-      console.error("Error saving measurements:", error);
-      res.status(500).json({ message: "Error saving measurements" });
-  }
-};
-
-const updateWeight = async (req, res) => {
-  const { userId, weight } = req.body;
-
-  if (!userId || !weight) {
-    return res.status(400).json({ message: "User ID and weight are required" });
+  if (!Array.isArray(measurements) || measurements.length === 0) {
+    return res.status(400).json({ message: "Invalid measurements format" });
   }
 
   try {
     await pool.query(
-      'UPDATE users SET weight = $1 WHERE id = $2',
+      "INSERT INTO body_measurements_history (user_id, measurements) VALUES ($1, $2)",
+      [userId, JSON.stringify(measurements)]
+    );
+    res.status(201).json({ message: "Measurements saved successfully" });
+  } catch (error) {
+    console.error("Error saving measurements:", error);
+    res.status(500).json({ message: "Error saving measurements" });
+  }
+};
+
+const updateWeight = async (req, res) => {
+  let { userId, weight } = req.body;
+
+  if (!userId) {
+    const token = req.headers.authorization?.split(" ")[1];
+    if (!token) {
+      return res.status(401).json({ message: "No token provided" });
+    }
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      userId = decoded.id;
+    } catch (err) {
+      return res.status(403).json({ message: "Invalid token" });
+    }
+  }
+
+  if (!userId) {
+    return res.status(400).json({ message: "User ID is required" });
+  }
+
+  if (!weight || isNaN(parseFloat(weight))) {
+    return res.status(400).json({ message: "Invalid weight format" });
+  }
+
+  weight = parseFloat(weight);
+
+  console.log(`📌 [DEBUG] Обновление веса: userId=${userId}, weight=${weight}`);
+
+  try {
+    // ✅ Сначала записываем в историю веса
+    await pool.query(
+      "INSERT INTO weight_history (user_id, weight, recorded_at) VALUES ($1, $2, NOW())",
+      [userId, weight]
+    );
+
+    // ✅ Затем обновляем текущий вес
+    const result = await pool.query(
+      "UPDATE users SET weight = $1 WHERE id = $2 RETURNING weight",
       [weight, userId]
     );
-    res.status(200).json({ message: "Weight updated successfully" });
+
+    if (result.rowCount === 0) {
+      console.error("❌ [ERROR] Пользователь не найден!");
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    console.log(`✅ [DEBUG] Вес успешно обновлен и записан в историю: ${result.rows[0].weight}`);
+    res.status(200).json({ message: "Weight updated successfully", weight: result.rows[0].weight });
   } catch (error) {
-    console.error("Ошибка при обновлении веса:", error);
+    console.error("❌ Ошибка при обновлении веса:", error);
     res.status(500).json({ message: "Ошибка при обновлении веса" });
   }
 };
 
 const updateUserStats = async (req, res) => {
-  const { userId, ratingPoints = 0, currency = 0 } = req.body;
+  const { userId, expPoints = 0, currency = 0 } = req.body;
 
   try {
       const result = await pool.query(
           `UPDATE users 
-           SET rating = COALESCE(rating, 0) + $1, 
+           SET exp = COALESCE(exp, 0) + $1, 
                currency = COALESCE(currency, 0) + $2 
            WHERE id = $3 
-           RETURNING id, rating, currency`,
-          [ratingPoints, currency, userId]
+           RETURNING id, exp, currency`,
+          [expPoints, currency, userId]
       );
 
       if (result.rows.length === 0) {
@@ -526,32 +576,73 @@ const updateUserStats = async (req, res) => {
 const { checkPermission } = require('../middleware/roleMiddleware');
 
 const updateUserRole = async (req, res) => {
+  console.log('🔍 req.user:', req.user);
+
   const { userId, newRole } = req.body;
 
   if (!userId || !newRole) {
-    return res.status(400).json({ message: 'User ID and new role are required' });
+      return res.status(400).json({ message: 'Необходимо указать ID пользователя и новую роль' });
   }
 
   try {
-    // ✅ Проверяем, есть ли у текущего пользователя право менять роли
-    console.log("🔍 [DEBUG] role перед SQL-запросом:", role);
+      if (!req.user || !req.user.role) {
+          return res.status(403).json({ message: 'Ошибка: Отсутствует роль в токене пользователя' });
+      }
 
-    if (!rolePermissions[req.user.role]?.includes('manage_roles')) {
-      return res.status(403).json({ message: 'You do not have permission to change roles' });
+      const permissionsQuery = await pool.query(
+          'SELECT permission FROM role_permissions WHERE role = $1', [req.user.role]
+      );
+
+      const userPermissions = permissionsQuery.rows.map(row => row.permission);
+      if (!userPermissions.includes('manage_roles')) {
+          return res.status(403).json({ message: 'У вас нет прав на изменение ролей' });
+      }
+
+      const result = await pool.query(
+          'UPDATE users SET role = $1 WHERE id = $2 RETURNING id, username, role',
+          [newRole, userId]
+      );
+
+      if (result.rows.length === 0) {
+          return res.status(404).json({ message: 'Пользователь не найден' });
+      }
+
+      res.json({ message: 'Роль пользователя успешно обновлена', user: result.rows[0] });
+  } catch (error) {
+      console.error('❌ Ошибка обновления роли:', error);
+      res.status(500).json({ message: 'Внутренняя ошибка сервера', error: error.message });
+  }
+};
+
+const updateUserClass = async (req, res) => {
+  const { userId, newClass } = req.body;
+
+  if (!userId || !newClass) {
+    return res.status(400).json({ message: 'Необходимо указать ID пользователя и новый класс' });
+  }
+
+  try {
+    const classCheck = await pool.query('SELECT name FROM classes WHERE name = $1', [newClass]);
+    if (classCheck.rows.length === 0) {
+      return res.status(400).json({ message: 'Некорректный класс' });
     }
 
     const result = await pool.query(
-      'UPDATE users SET role = $1 WHERE id = $2 RETURNING id, username, role',
-      [newRole, userId]
+      'UPDATE users SET class = $1 WHERE id = $2 RETURNING id, username, class',
+      [newClass, userId]
     );
 
+    if (result.rows.length === 0) {
+      return res.status(404).json({ message: 'Пользователь не найден' });
+    }
+
     res.json({
-      message: 'User role updated successfully',
+      message: 'Класс пользователя успешно обновлен',
       user: result.rows[0],
     });
   } catch (error) {
-    console.error('Error updating user role:', error);
-    res.status(500).json({ message: 'Server error' });
+    console.error('❌ Ошибка обновления класса:', error);
+    res.status(500).json({ message: 'Внутренняя ошибка сервера', error: error.message });
   }
 };
 
@@ -703,8 +794,9 @@ const unlinkAccount = async (req, res) => {
 };
 
 
+
 module.exports = { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getUserData, getWeightHistory, recordWeight,
   getBodyMeasurements, updateBodyMeasurements, getBodyMeasurementsHistory, recordBodyMeasurements, updateWeight,
   getUserNotifications,markNotificationAsRead, updateUserStats, updateUserRole, getLinkedAccounts, linkAccount,
   switchAccount, assignRandomAvatar, getUserData, getAvatarByUserId, unlinkAccount, //getUserPermissions
-  };
+  getRolesFromDB, updateUserClass};

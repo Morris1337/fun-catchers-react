@@ -1,0 +1,43 @@
+.main-events-preview {
+  padding: 30px;
+  background: #121212;
+  color: #fff;
+
+  h2 {
+    font-size: 26px;
+    margin-bottom: 20px;
+  }
+
+  .event-cards {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .event-card {
+    background: #1e1e1e;
+    padding: 15px;
+    width: 280px;
+    border-radius: 10px;
+    text-decoration: none;
+    color: #fff;
+    transition: transform 0.2s;
+    text-align: left;
+
+    img {
+      width: 100%;
+      border-radius: 6px;
+    }
+
+    h3 {
+      margin-top: 10px;
+      color: #f0c040;
+    }
+
+    &:hover {
+      transform: scale(1.02);
+      background: #272727;
+    }
+  }
+}

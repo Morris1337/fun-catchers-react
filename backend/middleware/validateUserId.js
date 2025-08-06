@@ -1,10 +1,12 @@
 const validateUserId = (req, res, next) => {
-    if (!req.user || !req.user.id) {
+    let userId = req.user?.id || req.body.userId;
+
+    if (!userId) {
         console.error("❌ Ошибка: ID пользователя отсутствует");
         return res.status(400).json({ message: 'Некорректный ID пользователя' });
     }
 
-    req.user.id = parseInt(req.user.id, 10);
+    req.user.id = parseInt(userId, 10);
     if (isNaN(req.user.id) || !Number.isInteger(req.user.id)) {
         console.error("❌ Ошибка: ID пользователя не является корректным числом:", req.user.id);
         return res.status(400).json({ message: 'Некорректный ID пользователя' });

@@ -1,7 +1,9 @@
 const nodemailer = require('nodemailer');
+const SibApiV3Sdk = require('sib-api-v3-sdk');
+const { User, MinecraftProfile  } = require('../models');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const pool = require('../db');
+// const pool = require('../db');
 const crypto = require('crypto'); // ✅ Импортируем crypto
 
 const FighterBoys = [
@@ -24,26 +26,55 @@ const FighterGirls = [
 
 
 // Конфигурация почтового сервера
-const transporter = nodemailer.createTransport({
-  service: 'gmail', 
-  auth: {
-      user: 'funcatcherslv@gmail.com', // Укажите вашу почту
-      pass: 'fkjc qgza bkxr fpvt' // Укажите пароль или используйте App Password (рекомендовано)
-  }
-});
+// const transporter = nodemailer.createTransport({
+//   service: 'gmail', 
+//   auth: {
+//       user: 'funcatcherslv@gmail.com', // Укажите вашу почту
+//       pass: 'hxls syau wmps obcv' // Укажите пароль или используйте App Password (рекомендовано)
+//   }
+// });
 
-// Функция отправки email с паролем
+// // Функция отправки email с паролем
+// const sendEmail = async (email, password) => {
+//   try {
+//       await transporter.sendMail({
+//           from: 'funcatcherslv@gmail.com',
+//           to: email,
+//           subject: 'Ваш пароль от аккаунта',
+//           text: `Здравствуйте!\n\nВаш пароль: ${password}\n\nПожалуйста, сохраните его в безопасном месте.`
+//       });
+//       console.log(`Email отправлен на ${email}`);
+//   } catch (error) {
+//       console.error('Ошибка отправки email:', error);
+//   }
+// };
+
+const brevoClient = SibApiV3Sdk.ApiClient.instance;
+brevoClient.authentications['api-key'].apiKey = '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';
+
+const brevoApi = new SibApiV3Sdk.TransactionalEmailsApi();
+
 const sendEmail = async (email, password) => {
+  const emailData = {
+    sender: { name: 'FunCatchers', email: 'funcatcherslv@gmail.com' },
+    to: [{ email }],
+    subject: 'Ваш пароль от аккаунта',
+    htmlContent: `
+      <html>
+        <body>
+          <h2>Здравствуйте!</h2>
+          <p>Ваш пароль: <strong>${password}</strong></p>
+          <p>Пожалуйста, сохраните его в безопасном месте.</p>
+        </body>
+      </html>
+    `
+  };
+
   try {
-      await transporter.sendMail({
-          from: 'funcatcherslv@gmail.com',
-          to: email,
-          subject: 'Ваш пароль от аккаунта',
-          text: `Здравствуйте!\n\nВаш пароль: ${password}\n\nПожалуйста, сохраните его в безопасном месте.`
-      });
-      console.log(`Email отправлен на ${email}`);
+    const response = await brevoApi.sendTransacEmail(emailData);
+    console.log('✅ Brevo ответ:', response);
   } catch (error) {
-      console.error('Ошибка отправки email:', error);
+    console.error('❌ Ошибка Brevo:', error.response?.body || error.message);
   }
 };
 
@@ -51,76 +82,56 @@ const sendEmail = async (email, password) => {
 // Регистрация пользователя
 const registerUser = async (req, res) => {
   try {
-      const {
-          username,
-          email,
-          password,
-          first_name,
-          last_name,
-          birth_date,
-          weight,
-          phone,
-          gender,
-          macibu_darba_vieta,
-          nodarbibas,
-          body_measurements
-      } = req.body;
-      
+    const {
+      username,
+      email,
+      password,
+      first_name,
+      last_name,
+      birth_date,
+      weight,
+      phone,
+      gender,
+      macibu_darba_vieta,
+      nodarbibas,
+      // body_measurements
+      club,
+      minecraft_password
+    } = req.body;
 
-      // Обработка аватара
-      const profile_picture = req.file ? req.file.path : null;
+    const profile_picture = req.file ? req.file.path : null;
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-      // Хеширование пароля
-      const hashedPassword = await bcrypt.hash(password, 10);
-
-      // Сохранение пользователя в базе данных
-      await pool.query(
-          `INSERT INTO users (
-              username, email, password, first_name, last_name,
-              birth_date, weight, phone, gender, macibu_darba_vieta,
-              nodarbibas, body_measurements, profile_picture
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-          [
-              username,
-              email,
-              hashedPassword,
-              first_name,
-              last_name,
-              birth_date,
-              weight,
-              phone,
-              gender,
-              macibu_darba_vieta,
-              JSON.stringify(nodarbibas || []), // Преобразование массива в JSON
-              JSON.stringify(body_measurements || []), // Преобразование массива в JSON
-              profile_picture
-          ]
-      );
-      // Отправка email с паролем
-      await sendEmail(email, password);
-
-      console.log('Полученные данные:', {
-        username,
-        email,
-        password,
-        first_name,
-        last_name,
-        birth_date,
-        weight,
-        phone,
-        gender,
-        macibu_darba_vieta,
-        nodarbibas,
-        body_measurements,
-        profile_picture,
+    const newUser = await User.create({
+      username,
+      email,
+      password: hashedPassword,
+      first_name,
+      last_name,
+      birth_date,
+      weight,
+      phone,
+      gender,
+      macibu_darba_vieta,
+      nodarbibas: Array.isArray(nodarbibas) ? nodarbibas : [],
+      // body_measurements: Array.isArray(body_measurements) ? body_measurements : [],
+      profile_picture,
+      club,
+      minecraft_password
     });
 
-      res.status(201).json({ message: 'User registered successfully' });
+    await sendEmail(email, password);
+
+    console.log('✅ Пользователь создан:', newUser.toJSON());
+
+    res.status(201).json({ message: 'User registered successfully', id: newUser.id });
+
   } catch (error) {
-      console.error('Ошибка при регистрации:', error);
-      res.status(500).json({ message: 'Ошибка сервера' });
+    console.error('❌ Ошибка при регистрации:', error);
+    res.status(500).json({ message: 'Ошибка сервера' });
   }
 };
+
 
 
 // Логин пользователя
@@ -132,110 +143,77 @@ const generateAccessToken = (user) => {
     const { username, password } = req.body;
   
     try {
-      console.log(`🔍 [DEBUG] Попытка входа: ${username}`);
+      const user = await User.findOne({ where: { username } });
   
-      const userQuery = await pool.query('SELECT * FROM users WHERE username = $1', [username]);
-  
-      if (userQuery.rows.length === 0) {
-        console.log(`❌ [ERROR] Пользователь не найден: ${username}`);
-        return res.status(404).json({ message: 'Пользователь не найден' });
-      }
-  
-      const user = userQuery.rows[0]; 
+      if (!user) return res.status(404).json({ message: 'Пользователь не найден' });
   
       const validPassword = await bcrypt.compare(password, user.password);
-      if (!validPassword) {
-        console.log(`❌ [ERROR] Неверный пароль для: ${username}`);
-        return res.status(401).json({ message: 'Неверный пароль' });
-      }
+      if (!validPassword) return res.status(401).json({ message: 'Неверный пароль' });
   
-      const payload = { id: user.id, role: user.role };
-      const accessToken = generateAccessToken(payload);
+      const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET);
   
-      // 🔍 Проверка данных пользователя
-      console.log(`✅ [DEBUG] Пользователь: ${user.username}, ID: ${user.id}, Gender: ${user.gender}`);
-  
-      let avatarList = FighterBoys; 
+      let avatarList = FighterBoys;
       if (user.gender && user.gender.toLowerCase() === "sieviete") {
-        avatarList = FighterGirls; 
+        avatarList = FighterGirls;
       }
   
-      let profile_picture = user.profile_picture;
-  
-      if (!profile_picture) {
-        profile_picture = avatarList[user.id % avatarList.length]; // Убираем лишний /static/avata-img/
-    
-        console.log(`🔄 [DEBUG] Присваиваем новую аватарку: ${profile_picture} для ${user.username}`);
-    
-        try {
-            profile_picture = profile_picture.replace('//static/avata-img/', '/static/avata-img/');
-    
-            const updateResult = await pool.query(
-                "UPDATE users SET profile_picture = $1 WHERE id = $2 RETURNING profile_picture",
-                [profile_picture, user.id]
-            );
-    
-            if (updateResult.rows.length > 0) {
-                profile_picture = updateResult.rows[0].profile_picture;
-                console.log(`✅ [DEBUG] Аватарка сохранена в БД: ${profile_picture}`);
-            } else {
-                console.error("❌ [ERROR] Ошибка при обновлении аватарки в БД!");
-            }
-        } catch (err) {
-            console.error("❌ [ERROR] Ошибка при обновлении аватарки:", err.message);
-        }
-    } else {
-        console.log(`✅ [DEBUG] У пользователя уже есть аватарка: ${profile_picture}`);
-    }
-    
+      if (!user.profile_picture) {
+        const newAvatar = avatarList[user.id % avatarList.length];
+        user.profile_picture = newAvatar;
+        await user.save();
+      }
+
+      const mcProfile = await MinecraftProfile.findOne({
+        where: { user_id: user.id }
+      });
+      
+      if (mcProfile) {
+        user.minecraft_uuid = mcProfile.uuid;
+      
+        // Обновим users таблицу, чтобы сохранить UUID в user
+        await user.update({ minecraft_uuid: mcProfile.uuid });
+      }
   
       res.json({
-        token: accessToken,
+        token,
         id: user.id,
         role: user.role,
-        profile_picture
+        profile_picture: user.profile_picture,
+        minecraft_uuid: user.minecraft_uuid 
       });
   
-      console.log(`✅ [DEBUG] Успешный вход: ${username}, аватарка: ${profile_picture}`);
-  
     } catch (err) {
-      console.error('❌ [ERROR] Ошибка при входе:', err);
+      console.error('Ошибка при входе:', err);
       res.status(500).json({ message: 'Ошибка сервера' });
     }
   };
   
+  
   // Восстановление пароля
 const forgotPassword = async (req, res) => {
   try {
-      const { username, email } = req.body;
+    const { username, email } = req.body;
 
-      // Проверяем, существует ли пользователь с таким логином и email
-      const userQuery = await pool.query('SELECT * FROM users WHERE username = $1 AND email = $2', [username, email]);
+    const user = await User.findOne({ where: { username, email } });
 
-      if (userQuery.rows.length === 0) {
-          return res.status(404).json({ message: 'Пользователь не найден. Проверьте введенные данные.' });
-      }
+    if (!user) {
+      return res.status(404).json({ message: 'Пользователь не найден. Проверьте введенные данные.' });
+    }
 
-      const user = userQuery.rows[0];
+    const newPassword = crypto.randomBytes(4).toString('hex');
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
 
-      // Генерация нового случайного пароля (8 символов)
-      const newPassword = crypto.randomBytes(4).toString('hex');
+    await user.update({ password: hashedPassword });
 
-      // Хешируем новый пароль перед сохранением
-      const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await sendEmail(user.email, newPassword);
 
-      // Обновляем пароль в базе данных
-      await pool.query('UPDATE users SET password = $1 WHERE id = $2', [hashedPassword, user.id]);
-
-      // Отправляем новый пароль на email
-      await sendEmail(user.email, newPassword);
-
-      res.json({ message: 'Новый пароль отправлен на вашу почту.' });
+    res.json({ message: 'Новый пароль отправлен на вашу почту.' });
   } catch (error) {
-      console.error('Ошибка при восстановлении пароля:', error);
-      res.status(500).json({ message: 'Ошибка сервера. Попробуйте позже.' });
+    console.error('❌ Ошибка при восстановлении пароля:', error);
+    res.status(500).json({ message: 'Ошибка сервера. Попробуйте позже.' });
   }
 };
+
 
 const reloginUser = async (req, res) => {
   const userId = req.user.id;
@@ -268,5 +246,35 @@ const reloginUser = async (req, res) => {
   }
 };
 
+const loginMinecraft = async (req, res) => {
+  const { username, password } = req.body;
 
-module.exports = { registerUser, loginUser, generateAccessToken, forgotPassword, reloginUser };
+  try {
+    const user = await User.findOne({ where: { username } });
+
+    if (!user) return res.status(404).json({ message: 'Пользователь не найден' });
+
+    if (!user.minecraft_password) {
+      return res.status(400).json({ message: 'У пользователя не установлен пароль для Minecraft' });
+    }
+
+    if (user.minecraft_password !== password) {
+      return res.status(401).json({ message: 'Неверный пароль Minecraft' });
+    }
+
+    const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET);
+
+    res.json({
+      token,
+      id: user.id,
+      role: user.role,
+      profile_picture: user.profile_picture
+    });
+  } catch (err) {
+    console.error('Ошибка при логине Minecraft:', err);
+    res.status(500).json({ message: 'Ошибка сервера' });
+  }
+};
+
+
+module.exports = { registerUser, loginUser, generateAccessToken, forgotPassword, reloginUser, loginMinecraft };

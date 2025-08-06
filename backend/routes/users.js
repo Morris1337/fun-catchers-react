@@ -8,36 +8,20 @@ const { body, validationResult } = require('express-validator');
 const authenticateToken = require('../middleware/authenticateToken');
 // const { checkPermission } = require('../middleware/roleMiddleware');
 const { getAthletes } = require('../controllers/fighterListController');
-
-const { registerUser, loginUser, forgotPassword, reloginUser} = require('../controllers/authController');
+const { classLevels } = require('../middleware/roleMiddleware'); 
+const { registerUser, loginUser, forgotPassword, reloginUser, loginMinecraft} = require('../controllers/authController');
 const { handleGetUsers, handleCreateUser, getUserById, getProfile, updateProfile, getWeightHistory, recordWeight,
   getBodyMeasurements, updateBodyMeasurements, getBodyMeasurementsHistory, recordBodyMeasurements,
   getUserNotifications,markNotificationAsRead, updateUserStats, updateUserRole, updateWeight,
-  getLinkedAccounts, linkAccount, switchAccount, unlinkAccount} = require('../controllers/userController');
+  getLinkedAccounts, linkAccount, switchAccount, unlinkAccount, getRolesFromDB, updateUserClass} = require('../controllers/userController');
 const { getUserPermissions } = require('../controllers/permissionsController');
+const { getPayments, updatePayment } = require("../controllers/PaymentsController"); // Контроллер оплат
   const validateUserId = require('../middleware/validateUserId'); // ✅ Добавляем middleware
 
 
 const router = express.Router();
 
 router.get('/permissions', authenticateToken, getUserPermissions);
-
-// Регистрация пользователя
-router.post(
-  '/register',
-  [
-    body('username').notEmpty().withMessage('Username is required'),
-    body('email').isEmail().withMessage('Valid email is required'),
-    body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
-  ],
-  (req, res) => {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({ errors: errors.array() });
-    }
-    registerUser(req, res);
-  }
-);
 
 // Логин пользователя
 router.post(
@@ -81,6 +65,41 @@ const upload = multer({
       cb(null, true);
   }
 });
+
+// ✅ РЕГИСТРАЦИЯ ПОЛЬЗОВАТЕЛЯ С АВАТАРКОЙ
+router.post(
+  '/register',
+  upload.single('profile_picture'),
+  [
+    body('username').notEmpty().withMessage('Username is required'),
+    body('email').isEmail().withMessage('Valid email is required'),
+    body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters')
+  ],
+  (req, res) => {
+    console.log('📦 [DEBUG] req.body:', req.body);
+
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    // Обработка JSON-строк в multipart (если frontend отправляет через FormData)
+    try {
+      req.body.nodarbibas = JSON.parse(req.body.nodarbibas || '[]');
+    } catch (e) {
+      req.body.nodarbibas = [];
+    }
+
+    try {
+      req.body.body_measurements = JSON.parse(req.body.body_measurements || '[]');
+    } catch (e) {
+      req.body.body_measurements = [];
+    }
+
+    registerUser(req, res);
+  }
+);
+
 // Загрузка аватарки
 router.post('/upload-avatar', authenticateToken, upload.single('avatar'), async (req, res) => {
   try {
@@ -93,6 +112,13 @@ router.post('/upload-avatar', authenticateToken, upload.single('avatar'), async 
     }
 
     const userId = req.user.id;
+    const role = req.user?.role; // Добавляем безопасное извлечение роли
+
+    if (!role) {
+      console.error("❌ Ошибка: роль не определена!");
+      return res.status(403).json({ message: "Ошибка авторизации" });
+    }
+    
     const avatarUrl = `/uploads/avatars/${req.file.filename}`;
     console.log(`🔍 [DEBUG] Запрос к базе: SELECT permission FROM role_permissions WHERE role = '${role}'`);
 
@@ -126,28 +152,40 @@ router.delete('/delete-avatar', authenticateToken, async (req, res) => {
 
 router.get('/linked-accounts', authenticateToken, getLinkedAccounts);
 
-// router.get('/linked-accounts', authenticateToken, async (req, res) => {
-//   console.log("🔍 [DEBUG] Запрос на /linked-accounts");
-//     console.log("🔍 [DEBUG] req.user:", req.user);
-//     console.log("🔍 [DEBUG] req.params:", req.params);
-//     console.log("🔍 [DEBUG] req.query:", req.query);
-//   console.log("📌 Текущий пользователь:", req.user);
+// Маршрут для получения списка ролей
+router.get('/roles', async (req, res) => {
+  try {
+      const roles = await getRolesFromDB(req, res);
+      res.json(roles);
+  } catch (error) {
+      console.error('Ошибка получения ролей:', error);
+      res.status(500).json({ message: 'Ошибка сервера' });
+  }
+});
 
-//   if (!req.user || typeof req.user.id !== 'number' || isNaN(req.user.id)) {
-//       console.error("❌ Ошибка: userId отсутствует или некорректный:", req.user);
-//       return res.status(400).json({ message: 'Некорректный ID пользователя' });
-//   }
-
-//   const userId = parseInt(req.user.id, 10); // ✅ Приведение к числу
-//   if (!Number.isInteger(userId)) {
-//       console.error("❌ Ошибка: ID пользователя не число:", req.user.id);
-//       return res.status(400).json({ message: 'Некорректный ID пользователя' });
-//   }
-
-//   req.user.id = userId;  // Принудительно устанавливаем как число
-
-//   await getLinkedAccounts(req, res);
+// Маршрут для получения списка классов
+// router.get('/classes', (req, res) => {
+//   res.json({ classes: classLevels }); // Оборачиваем в объект
 // });
+
+const getClasses = async (req, res) => {
+  try {
+    const result = await pool.query('SELECT name FROM classes');
+    res.json({ classes: result.rows.map(row => row.name) });
+  } catch (error) {
+    console.error("❌ Ошибка получения классов:", error);
+    res.status(500).json({ message: "Ошибка сервера" });
+  }
+};
+
+router.get('/classes', getClasses);
+
+// ✅ Добавляем маршруты оплат прямо сюда
+router.get('/payments', getPayments); // Получение всех оплат
+router.post('/payments', updatePayment); // Добавление/обновление оплаты
+
+// Маршрут для обновления класса пользователя
+router.post('/update-class', authenticateToken, updateUserClass);
 
 // Получение всех пользователей
 router.get('/', handleGetUsers);
@@ -180,13 +218,12 @@ router.get('/notifications', authenticateToken, getUserNotifications);
 router.post('/notifications/read', authenticateToken, markNotificationAsRead);
 
 router.post('/update-stats', authenticateToken, updateUserStats);
+router.post('/update-stats-minecraft', updateUserStats);
 
-router.post('/update-role', authenticateToken, (req, res, next) => {
-  // console.log(`🔹 Запрос на смену роли от ${req.user?.id}`);
-  next();
-}, updateUserRole);
 
-router.post('/update-weight', updateWeight);
+router.post('/update-role', authenticateToken, updateUserRole);
+
+router.post('/update-weight', authenticateToken, updateWeight);
 
 router.post('/unlink-account', authenticateToken, unlinkAccount);
 
@@ -199,5 +236,7 @@ router.post('/forgot-password', forgotPassword);
 router.post('/relogin', authenticateToken, reloginUser);
 
 router.get('/athletes', authenticateToken, getAthletes);
+
+router.post('/login-minecraft', loginMinecraft);
 
 module.exports = router;

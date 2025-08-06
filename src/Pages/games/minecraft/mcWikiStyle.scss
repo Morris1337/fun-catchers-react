@@ -1,0 +1,71 @@
+// Общий контейнер
+.minecraft-wiki {
+  background: rgba(34, 41, 30, 0.95);
+  padding: 28px 24px 32px 24px;
+  border-radius: 20px;
+  max-width: 800px;
+  margin: 40px auto 0 auto;
+  box-shadow: 0 6px 28px 0 rgba(80,180,70,0.18);
+  color: #e8ffde;
+  min-height: 420px;
+  font-family: 'Montserrat', 'Arial', sans-serif;
+
+  @media (max-width: 650px) {
+    padding: 12px 3vw;
+    font-size: 0.99em;
+  }
+}
+
+// Заголовок
+.minecraft-wiki h2 {
+  text-align: center;
+  font-size: 2.2rem;
+  color: #eaff5b;
+  text-shadow: 1px 2px 7px #234006a6;
+  margin-bottom: 30px;
+  font-family: 'Creepster', 'Arial Black', serif;
+}
+
+// Навигация
+.minecraft-wiki nav {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+// Кнопки навигации (будут красивыми даже внутри button)
+.minecraft-wiki button {
+  background: linear-gradient(90deg, #89d312 60%, #158a16 100%);
+  color: #162b0f;
+  font-weight: 700;
+  font-size: 1.08em;
+  border: none;
+  border-radius: 7px;
+  padding: 8px 26px;
+  box-shadow: 0 2px 12px #223a0632;
+  cursor: pointer;
+  transition: all 0.16s;
+  outline: none;
+}
+
+.minecraft-wiki button:hover,
+.minecraft-wiki button:focus {
+  background: linear-gradient(90deg, #eaff5b 60%, #89d312 100%);
+  color: #111;
+  transform: scale(1.07);
+}
+
+.minecraft-wiki button a {
+  text-decoration: none;
+  color: inherit;
+  font-weight: inherit;
+}
+
+// Основной текст
+.minecraft-wiki > div, .minecraft-wiki .wiki-content {
+  margin-top: 18px;
+  font-size: 1.15rem;
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+}

@@ -16,7 +16,7 @@ const getAthletes = async (req, res) => {
         console.error("❌ Ошибка: ID должен быть числом!");
         return res.status(400).json({ message: "Некорректный ID" });
     }
-    const users = await pool.query('SELECT id, first_name, last_name, birth_date, gender, weight, role FROM users ORDER BY rating DESC');
+    const users = await pool.query('SELECT id, first_name, last_name, birth_date, gender, weight, role FROM users ORDER BY exp DESC');
     const formattedUsers = users.rows.map(user => {
       let parsedNodarbibas;
 

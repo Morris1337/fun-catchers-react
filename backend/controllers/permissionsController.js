@@ -97,5 +97,20 @@ console.log(`🔍 [DEBUG] extra_roles =`, extra_roles, `Тип:`, typeof extra_r
         }
     };
     
+    const luckyPermsMinecraftPermissions = async (req, res) => {
+        const { uuid } = req.params;
+        try {
+            const user = await pool.query(`SELECT id FROM users WHERE minecraft_uuid = $1`, [uuid]);
+            if (user.rows.length === 0) return res.status(404).json({ message: 'Пользователь не найден' });
 
-module.exports = { getUserPermissions };
+            req.user = { id: user.rows[0].id };
+
+            // Используем уже существующий метод
+            return await getUserPermissions(req, res);
+        } catch (e) {
+            console.error("❌ Ошибка получения прав для Minecraft:", e);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+    };
+
+module.exports = { getUserPermissions, luckyPermsMinecraftPermissions };

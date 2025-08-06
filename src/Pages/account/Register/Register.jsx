@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import API from '../../../utils/api';
@@ -16,28 +16,32 @@ const Register = () => {
         gender: '',
         weight: '',
         macibu_darba_vieta: '',
-        body_measurements: [
-            { type: "Neck", value: 0, date: new Date().toISOString() },
-            { type: "Biceps Left", value: 0, date: new Date().toISOString() },
-            { type: "Biceps Right", value: 0, date: new Date().toISOString() },
-            { type: "Forearm Left", value: 0, date: new Date().toISOString() },
-            { type: "Forearm Right", value: 0, date: new Date().toISOString() },
-            { type: "Bust volume", value: 0, date: new Date().toISOString() },
-            { type: "Waist size", value: 0, date: new Date().toISOString() },
-            { type: "Abdominal volume", value: 0, date: new Date().toISOString() },
-            { type: "Hips", value: 0, date: new Date().toISOString() },
-            { type: "Hip volume Left", value: 0, date: new Date().toISOString() },
-            { type: "Hip volume Right", value: 0, date: new Date().toISOString() },
-            { type: "Caviar volume Left", value: 0, date: new Date().toISOString() },
-            { type: "Caviar volume Right", value: 0, date: new Date().toISOString() },
-        ],
+        // body_measurements: [
+        //     { type: "Neck", value: 0, date: new Date().toISOString() },
+        //     { type: "Biceps Left", value: 0, date: new Date().toISOString() },
+        //     { type: "Biceps Right", value: 0, date: new Date().toISOString() },
+        //     { type: "Forearm Left", value: 0, date: new Date().toISOString() },
+        //     { type: "Forearm Right", value: 0, date: new Date().toISOString() },
+        //     { type: "Bust volume", value: 0, date: new Date().toISOString() },
+        //     { type: "Waist size", value: 0, date: new Date().toISOString() },
+        //     { type: "Abdominal volume", value: 0, date: new Date().toISOString() },
+        //     { type: "Hips", value: 0, date: new Date().toISOString() },
+        //     { type: "Hip volume Left", value: 0, date: new Date().toISOString() },
+        //     { type: "Hip volume Right", value: 0, date: new Date().toISOString() },
+        //     { type: "Caviar volume Left", value: 0, date: new Date().toISOString() },
+        //     { type: "Caviar volume Right", value: 0, date: new Date().toISOString() },
+        // ],
         nodarbibas: [],
+        club: '', // <-- добавлено
+        minecraft_password: '', 
         profile_picture: null,
     });
     const [errors, setErrors] = useState({});
+
     const navigate = useNavigate();
 
       const [isModalOpen, setIsModalOpen] = useState(false); // Состояние модального окна
+      const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
       const options = ['Kick-boxing', 'Boxing', 'Taekwondo', 'Fitness', 'Gym'];
 
           // Функция валидации перед отправкой формы
@@ -90,29 +94,45 @@ const Register = () => {
          }
         });
 
+        
         try {
-            const response = await API.post('/users/register', formData);
-            console.log(response.data);
-            if(response.status === 200) {
-                navigate('/account/login');
+            console.log("🔄 Отправляем запрос на сервер...");
+            // alert('успех')
+            setIsSuccessModalOpen(true);
+        
+            const response = await API.post('/users/register', formData, {
+                headers: { 'Content-Type': 'application/json' }
+            });
+        
+            console.log("✅ Ответ от сервера:", response);
+        
+            if (response.status === 200) {
+                console.log("🎉 Регистрация успешна! Устанавливаем isSuccessModalOpen = true...");
+                alert("✅ Reģistrācija veiksmīga!");
+                setIsSuccessModalOpen(true);
+            } else {
+                console.warn("⚠️ Сервер вернул неожиданный статус:", response.status);
             }
         } catch (err) {
-            console.error(err.response ? err.response.data : err.message);
-            if (err.response && err.response.data) {
-                setErrors(err.response.data); // Если сервер вернул ошибки, отображаем их
-            } else {
-                alert('Reģistrācijas kļūda. Mēģiniet vēlreiz.');
-            }        }
+            console.error("❌ Ошибка регистрации:", err);
+            console.log("🛑 Подробности ошибки:", err.response);
+            // alert(`Reģistrācijas kļūda: ${err.response?.data?.message || err.message}`);
+        }
+                 
     };
 
-    const handleMeasurementsChange = (e, type) => {
-        setFormData(prevFormData => {
-            const updatedMeasurements = prevFormData.body_measurements.map(m =>
-                m.type === type ? { ...m, value: parseFloat(e.target.value), date: new Date().toISOString() } : m
-            );
-            return { ...prevFormData, body_measurements: updatedMeasurements };
-        });
-    };
+    useEffect(() => {
+        console.log("isSuccessModalOpen:", isSuccessModalOpen);
+    }, [isSuccessModalOpen]);    
+
+    // const handleMeasurementsChange = (e, type) => {
+    //     setFormData(prevFormData => {
+    //         const updatedMeasurements = prevFormData.body_measurements.map(m =>
+    //             m.type === type ? { ...m, value: parseFloat(e.target.value), date: new Date().toISOString() } : m
+    //         );
+    //         return { ...prevFormData, body_measurements: updatedMeasurements };
+    //     });
+    // };
     
     return (
         <div>
@@ -142,6 +162,17 @@ const Register = () => {
                     <label htmlFor="">Parole</label>
                     <input step="0.1" min="0" type="password" name="password" placeholder="pass1234" onChange={handleChange} required />
                 </div>
+                <div>
+                <label>Minecraft parole</label>
+                <input
+                    type="password"
+                    name="minecraft_password"
+                    value={formData.minecraft_password}
+                    onChange={handleChange}
+                    placeholder="Jaunā Minecraft parole"
+                    required
+                />
+            </div>
                 <div>
                     <label htmlFor="">Dzimšanas datums</label>
                     <input step="0.1" min="0" type="date" name="birth_date" onChange={handleChange} required />
@@ -185,8 +216,17 @@ const Register = () => {
                     <label htmlFor="">Svars</label>
                     <input step="0.1" min="0" type="number" name="weight" placeholder="weight" onChange={handleChange} required />
                 </div>
-                <h4>Mērījumi</h4>
                 <div>
+                    <label htmlFor="club">Klubs</label>
+                    <select name="club" value={formData.club || ''} onChange={handleChange} required>
+                        <option value="">Izvēlies klubu</option>
+                        <option value="Fun Catchers">Fun Catchers</option>
+                        <option value="Top Ring">Top Ring</option>
+                    </select>
+                </div>
+
+                {/* <h4>Mērījumi</h4> */}
+                {/* <div>
                     <label htmlFor="">Kakls</label>
                     <input step="0.1" min="0" type="number" name="Neck" placeholder="Neck" onChange={(e) => handleMeasurementsChange(e, "Neck")} required />
                 </div>
@@ -227,9 +267,19 @@ const Register = () => {
                     <label htmlFor="">ikru apjoms</label>
                     <input step="0.1" min="0" type="number" name="Caviar volume Left" placeholder="Caviar volume Left" onChange={(e) => handleMeasurementsChange(e, "Caviar volume Left")} required />
                     <input step="0.1" min="0" type="number" name="Caviar volume Right" placeholder="Caviar volume Right" onChange={(e) => handleMeasurementsChange(e, "Caviar volume Right")} required />
-                </div>
+                </div> */}
                 <button type="submit">Register</button>
             </form>
+            {isSuccessModalOpen && (
+            <div className="modal">
+                <div className="modal-content">
+                    <h3>Reģistrācija veiksmīga!</h3>
+                    <p>Jūs esat veiksmīgi reģistrējies. Tagad varat pieteikties.</p>
+                    <button onClick={() => navigate('/#/login')}>Turpināt</button>
+                </div>
+            </div>
+        )}
+
         </div>
     );
 };

@@ -1,9 +1,11 @@
 const pool = require('../db');
+const fs = require('fs');
+const path = require('path');
 // const admin = require('../firebaseAdmin');
 
 // Создать активность
 const createActivity = async (req, res) => {
-    const { title, description, start_time, end_time, max_participants, rating_points, currency_reward, status, coach, is_marathon } = req.body;
+    const { title, description, start_time, end_time, max_participants, exp_points, currency_reward, status, coach, is_marathon } = req.body;
     const userId = req.user.id;
 
     try {
@@ -14,9 +16,9 @@ const createActivity = async (req, res) => {
         }
 
         const result = await pool.query(
-            `INSERT INTO activities (title, description, start_time, end_time, max_participants, rating_points, currency_reward, status, coach, created_by, is_marathon)
+            `INSERT INTO activities (title, description, start_time, end_time, max_participants, exp_points, currency_reward, status, coach, created_by, is_marathon)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
-            [title, description, start_time, end_time, max_participants, rating_points, currency_reward, status, coach, userId, is_marathon || false]
+            [title, description, start_time, end_time, max_participants, exp_points, currency_reward, status, coach, userId, is_marathon || false]
         );
 
         res.status(201).json({ message: 'Activity created successfully', activity: result.rows[0] });
@@ -25,6 +27,40 @@ const createActivity = async (req, res) => {
         res.status(500).json({ message: 'Внутренняя ошибка сервера', details: error.message });
     }
 };
+
+const saveTemplate = async (req, res) => {
+    let { title, description, start_time, end_time, max_participants, exp_points, currency_reward, status, coach, is_marathon } = req.body;
+    const userId = req.user.id;
+
+    try {
+        // ✅ Преобразуем start_time и end_time в формат TIME (HH:mm:ss)
+        start_time = new Date(start_time).toISOString().split('T')[1].slice(0, 8);
+        end_time = new Date(end_time).toISOString().split('T')[1].slice(0, 8);
+
+        const result = await pool.query(
+            `INSERT INTO activity_templates (title, description, start_time, end_time, max_participants, exp_points, currency_reward, status, coach, is_marathon, created_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+            [title, description, start_time, end_time, max_participants, exp_points, currency_reward, status, coach, is_marathon, userId]
+        );
+
+        res.status(201).json({ message: 'Шаблон сохранён успешно', template: result.rows[0] });
+    } catch (error) {
+        console.error('Ошибка сохранения шаблона:', error);
+        res.status(500).json({ message: 'Ошибка сервера' });
+    }
+};
+
+
+const getTemplates = async (req, res) => {
+    try {
+        const result = await pool.query(`SELECT * FROM activity_templates`);
+        res.json(result.rows);
+    } catch (error) {
+        console.error('Ошибка получения шаблонов:', error);
+        res.status(500).json({ message: 'Ошибка сервера' });
+    }
+};
+
 
 const getUserStatistics = async (req, res) => {
     const userId = parseInt(req.query.userId, 10);
@@ -204,88 +240,91 @@ const leaveActivity = async (req, res) => {
 let activeFinalizationProcesses = new Set();
 
 const finalizeActivity = async (req, res) => {
-    const { activityId } = req.params;
+  const { activityId } = req.params;
 
-    // Предотвращение повторного выполнения
-    if (activeFinalizationProcesses.has(activityId)) {
-        return res.status(400).json({ message: 'Процесс завершения уже выполняется для этой активности.' });
+  const checkFinalized = await pool.query(`SELECT is_finalized FROM activities WHERE id = $1`, [activityId]);
+    if (checkFinalized.rows[0].is_finalized) {
+    return res.status(400).json({ message: 'Активность уже завершена.' });
     }
 
-    try {
-        activeFinalizationProcesses.add(activityId);
 
-        // Получаем данные активности
-        const activityResult = await pool.query('SELECT * FROM activities WHERE id = $1', [activityId]);
-        if (!activityResult.rows.length) {
-            activeFinalizationProcesses.delete(activityId);
-            return res.status(404).json({ message: 'Активность не найдена.' });
-        }
+  if (activeFinalizationProcesses.has(activityId)) {
+    return res.status(400).json({ message: 'Процесс завершения уже выполняется для этой активности.' });
+  }
 
-        const activity = activityResult.rows[0];
+  try {
+    activeFinalizationProcesses.add(activityId);
 
-        // Проверяем статус активности
-        const { rating_points: ratingPoints, currency_reward: currencyReward, status, end_time, is_finalized } = activity;
-
-        if (!status || !['trainings', 'competitions', 'events'].includes(status.toLowerCase())) {
-            activeFinalizationProcesses.delete(activityId);
-            return res.status(400).json({ message: 'Некорректный статус активности.' });
-        }
-
-        // Проверяем, завершилась ли активность
-        if (new Date() < new Date(end_time)) {
-            activeFinalizationProcesses.delete(activityId);
-            return res.status(400).json({ message: 'Активность ещё не завершилась.' });
-        }
-
-        // Проверяем, завершена ли активность
-        if (is_finalized) {
-            activeFinalizationProcesses.delete(activityId);
-            return res.status(400).json({ message: 'Активность уже завершена.' });
-        }
-
-        // Получаем список участников, которые присутствовали
-        const participantsResult = await pool.query(`
-            SELECT DISTINCT user_id FROM activity_participants WHERE activity_id = $1 AND attended = TRUE
-        `, [activityId]);
-
-        const participants = participantsResult.rows;
-
-        if (participants.length === 0) {
-            activeFinalizationProcesses.delete(activityId);
-            return res.status(400).json({ message: 'Нет участников для обновления статистики.' });
-        }
-
-        // Обновляем статистику для каждого участника
-        for (const participant of participants) {
-            const userId = participant.user_id;
-
-            try {
-                await pool.query(`
-                    UPDATE users 
-                    SET rating = rating + $1,
-                        currency = currency + $2,
-                        ${status}_count = COALESCE(${status}_count, 0) + 1
-                    WHERE id = $3
-                `, [ratingPoints, currencyReward, userId]);
-
-                // console.log(`Пользователь ${userId}: рейтинг +${ratingPoints}, валюта +${currencyReward}`);
-            } catch (updateError) {
-                console.error(`Ошибка обновления статистики для пользователя ${userId}:`, updateError);
-            }
-        }
-
-        // Помечаем активность как завершенную
-        await pool.query(`UPDATE activities SET is_finalized = TRUE WHERE id = $1`, [activityId]);
-        // console.log(`Активность ${activityId} успешно завершена.`);
-
-        activeFinalizationProcesses.delete(activityId);
-        res.status(200).json({ message: 'Активность успешно завершена.' });
-    } catch (error) {
-        activeFinalizationProcesses.delete(activityId);
-        console.error('Ошибка завершения активности:', error);
-        res.status(500).json({ message: 'Ошибка сервера.' });
+    const activityResult = await pool.query('SELECT * FROM activities WHERE id = $1', [activityId]);
+    if (!activityResult.rows.length) {
+      activeFinalizationProcesses.delete(activityId);
+      return res.status(404).json({ message: 'Активность не найдена.' });
     }
+
+    const activity = activityResult.rows[0];
+    const { exp_points: expPoints, currency_reward: currencyReward, status, end_time } = activity;
+
+    if (!status || !['trainings', 'competitions', 'events'].includes(status.toLowerCase())) {
+      activeFinalizationProcesses.delete(activityId);
+      return res.status(400).json({ message: 'Некорректный статус активности.' });
+    }
+
+    // ⚠️ Удаляем проверку is_finalized
+    if (new Date() < new Date(end_time)) {
+      activeFinalizationProcesses.delete(activityId);
+      return res.status(400).json({ message: 'Активность ещё не завершилась.' });
+    }
+
+    // Получаем всех участников, кто еще не получил награду
+    const participantsResult = await pool.query(`
+      SELECT DISTINCT user_id 
+      FROM activity_participants 
+      WHERE activity_id = $1 AND attended = TRUE AND reward_given = FALSE
+    `, [activityId]);
+
+    const participants = participantsResult.rows;
+
+    if (participants.length === 0) {
+      activeFinalizationProcesses.delete(activityId);
+      return res.status(200).json({ message: 'Награды уже выданы всем участникам.' });
+    }
+
+    for (const participant of participants) {
+      const userId = participant.user_id;
+
+      try {
+        await pool.query(`
+          UPDATE users 
+          SET exp = COALESCE(exp, 0) + $1,
+              currency = currency + $2,
+              ${status}_count = COALESCE(${status}_count, 0) + 1
+          WHERE id = $3
+        `, [expPoints, currencyReward, userId]);
+
+        await pool.query(`
+          UPDATE activity_participants
+          SET reward_given = TRUE
+          WHERE activity_id = $1 AND user_id = $2
+        `, [activityId, userId]);
+
+      } catch (updateError) {
+        console.error(`❌ Ошибка начисления для пользователя ${userId}:`, updateError);
+      }
+    }
+
+    // ⛔ НЕ отмечаем is_finalized — можно будет вызывать повторно
+    await pool.query(`UPDATE activities SET isfinalized = TRUE WHERE id = $1`, [activityId]);
+
+    activeFinalizationProcesses.delete(activityId);
+    res.status(200).json({ message: `✅ Начислено ${participants.length} участникам.` });
+  } catch (error) {
+    activeFinalizationProcesses.delete(activityId);
+    console.error('❌ Ошибка finalizeActivity:', error);
+    res.status(500).json({ message: 'Ошибка сервера.' });
+  } 
 };
+
+
 
 const getStatuses = async (req, res) => {
     try {
@@ -474,7 +513,7 @@ const getParticipants = async (req, res) => {
 
         // ✅ Получаем список участников
         const participants = await pool.query(`
-            SELECT u.id, u.username, u.first_name, u.role, u.profile_picture, ap.attended
+            SELECT u.id, u.username, u.first_name, u.role, u.class, u.profile_picture, ap.attended
             FROM activity_participants ap
             JOIN users u ON ap.user_id = u.id
             WHERE ap.activity_id = $1
@@ -496,25 +535,29 @@ const getParticipants = async (req, res) => {
 
 
 const getActivities = async (req, res) => {
-    const userId = req.user.id; // ID текущего пользователя из токена
+  const userId = req.user.id;
+  try {
+    const result = await pool.query(`
+      SELECT 
+        a.*,
+        COALESCE(
+          (SELECT json_agg(json_build_object('user_id', ap.user_id)) 
+           FROM activity_participants ap WHERE ap.activity_id = a.id
+          ), '[]'
+        ) as participants,
+        EXISTS (
+          SELECT 1 FROM activity_participants ap WHERE ap.activity_id = a.id AND ap.user_id = $1
+        ) AS "userJoined"
+      FROM activities a
+      ORDER BY a.start_time ASC
+    `, [userId]);
 
-    try {
-        const result = await pool.query(`
-            SELECT a.*,
-                   EXISTS (
-                       SELECT 1 FROM activity_participants ap 
-                       WHERE ap.activity_id = a.id AND ap.user_id = $1
-                   ) AS "userJoined"
-            FROM activities a
-            ORDER BY a.start_time ASC
-        `, [userId]);
-
-        res.json(result.rows);
-    } catch (error) {
-        console.error(`Ошибка в функции ${req.method} ${req.originalUrl}:`, error.message, error.stack);
-        res.status(500).json({ message: 'Внутренняя ошибка сервера', details: error.message });
-    }
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ message: 'Ошибка', details: error.message });
+  }
 };
+
 const sendNotification = async (title, body, tokens) => {
     if (!tokens || tokens.length === 0) return;
 
@@ -600,24 +643,57 @@ const gymVisit = async (req, res) => {
 
 const getGymState = async (req, res) => {
     try {
-        // console.log("🔍 [DEBUG] req.params:", req.params);
-// console.log("🔍 [DEBUG] req.query:", req.query);
-// console.log("🔍 [DEBUG] req.body:", req.body);
-        const gym = await pool.query(`SELECT * FROM activities WHERE status = 'gym' LIMIT 1`);
+        console.log("🔍 [DEBUG] Запрос состояния зала...");
+        console.log("🔍 [DEBUG] req.user:", req.user);
+
+        if (!req.user || !req.user.id) {
+            return res.status(401).json({ message: 'Ошибка авторизации: пользователь не найден' });
+        }
+
+        // Проверяем, есть ли активный зал
+        const gym = await pool.query(`
+            SELECT id, is_gym_open 
+            FROM activities 
+            WHERE status = 'gym' 
+            LIMIT 1
+        `);
+
         if (!gym.rows.length) {
+            console.log("❌ Зал не найден.");
             return res.status(404).json({ message: 'Зал не найден.' });
         }
 
+        const gymId = gym.rows[0].id;
+
+        // Проверяем, записан ли пользователь в зал
+        const participant = await pool.query(`
+            SELECT COUNT(*) AS count 
+            FROM activity_participants 
+            WHERE activity_id = $1 AND user_id = $2
+        `, [gymId, req.user.id]);
+
+        const isJoined = participant.rows[0].count > 0;
+
         res.json({
-            id: gym.rows[0].id,
+            id: gymId,
             is_gym_open: gym.rows[0].is_gym_open,
-            participants_count: gym.rows[0].participants_count,
+            is_user_in_gym: isJoined,  // ✅ Новое поле
+            participants_count: participant.rows[0].count
         });
+
+        console.log("✅ [DEBUG] Состояние зала отправлено:", {
+            id: gymId,
+            is_gym_open: gym.rows[0].is_gym_open,
+            is_user_in_gym: isJoined,
+            participants_count: participant.rows[0].count
+        });
+
     } catch (error) {
-        console.error('Ошибка при получении состояния зала:', error);
+        console.error('❌ Ошибка при получении состояния зала:', error);
         res.status(500).json({ message: 'Ошибка сервера.' });
     }
 };
+
 
 
 
@@ -710,12 +786,163 @@ const removeGymParticipant = async (req, res) => {
     }
 };
 
+const createMultipleActivities = async (req, res) => {
+  try {
+    const form = req.body;
 
+    const {
+      title,
+      description,
+      coach,
+      location,
+      duration,
+      exp_points,
+      currency_reward,
+      max_participants,
+      status,
+      is_marathon,
+      show_on_main
+    } = form;
+
+    const userId = req.user.id;
+    const dates = JSON.parse(form.dates); // Даты приходят как JSON строка
+
+    let image_url = null;
+
+    // Обработка изображения
+    if (req.files && req.files.image) {
+      const image = req.files.image;
+
+      const uploadDir = path.join(__dirname, '..', 'uploads', 'activities');
+      if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+
+      const filename = `${Date.now()}_${image.name}`;
+      const filepath = path.join(uploadDir, filename);
+
+      await image.mv(filepath);
+      image_url = `/uploads/activities/${filename}`;
+    }
+
+    const created = [];
+
+    for (const date of dates) {
+      const startTime = new Date(date);
+      const endTime = new Date(startTime);
+      endTime.setMinutes(startTime.getMinutes() + parseInt(duration));
+
+      const result = await pool.query(
+        `INSERT INTO activities 
+        (title, description, coach, location, duration, exp_points, currency_reward, max_participants, start_time, end_time, status, is_marathon, show_on_main, image_url, created_by)
+        VALUES 
+        ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+        RETURNING *`,
+        [
+          title,
+          description,
+          coach,
+          location || null,
+          duration,
+          exp_points,
+          currency_reward,
+          max_participants,
+          startTime.toISOString(),
+          endTime.toISOString(),
+          status || 'planned',
+          is_marathon === 'true' || is_marathon === true,
+          show_on_main === 'true' || show_on_main === true,
+          image_url,
+          userId
+        ]
+      );
+
+      created.push(result.rows[0]);
+    }
+
+    res.status(201).json({ message: `Создано активностей: ${created.length}`, activities: created });
+  } catch (error) {
+    console.error('❌ Ошибка при создании активностей:', error);
+    res.status(500).json({ message: 'Ошибка сервера при создании активностей', details: error.message });
+  }
+};
+
+const getUpcomingActivitiesPublic = async (req, res) => {
+    try {
+        const now = new Date().toISOString();
+
+        const result = await pool.query(`
+            SELECT id, title, coach, description, start_time, exp_points, currency_reward 
+            FROM activities
+            WHERE start_time > $1
+            ORDER BY start_time ASC
+            LIMIT 3
+        `, [now]);
+
+        res.json(result.rows);
+    } catch (error) {
+        console.error('Ошибка при получении публичных активностей:', error.message);
+        res.status(500).json({ message: 'Ошибка сервера' });
+    }
+};
+
+const minecraftActivitiesDisplay = async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT id, title, start_time
+      FROM activities
+      WHERE start_time > NOW()
+      ORDER BY start_time ASC
+      LIMIT 5
+    `);
+    res.json(result.rows);
+  } catch (error) {
+    console.error("Ошибка при получении ближайших активностей:", error);
+    res.status(500).json({ message: 'Ошибка сервера' });
+  }
+};
+
+const getPublicActivities = async (req, res) => {
+  try {
+    const result = await pool.query(`
+        SELECT id, title, description, status, image_url, show_on_main
+        FROM activities 
+        WHERE show_on_main = true AND status IN ('events', 'competitions')
+        ORDER BY start_time ASC
+    `);
+    res.json(result.rows);
+  } catch (err) {
+    console.error('Ошибка при получении публичных активностей:', err);
+    res.status(500).json({ message: 'Ошибка сервера' });
+  }
+};
+// controllers/activitiesController.js
+
+const getActivityById = async (req, res) => {
+    const { id } = req.params;
+
+    try {
+        const result = await pool.query(`
+            SELECT id, title, description, coach, start_time, end_time,
+                   exp_points, currency_reward, location, image_url
+            FROM activities
+            WHERE id = $1
+        `, [id]);
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: 'Aktivitāte nav atrasta' });
+        }
+
+        res.json(result.rows[0]);
+    } catch (error) {
+        console.error('Kļūda pieprasot aktivitāti:', error);
+        res.status(500).json({ message: 'Servera kļūda' });
+    }
+};
 
 module.exports = { createActivity, getActivities, participateInActivity, confirmParticipation,
     getUserStatistics, getStatuses, addStatus, leaveActivity, finalizeActivity, getMonthlyActivityStats,
     getParticipants, getFullStatistics, getStatistics, toggleGymState, gymVisit,
     getGymState, getGymActivity, deleteOldActivities, getGymParticipants, removeGymParticipant,
-    updateParticipation
+    updateParticipation, saveTemplate, getTemplates, createMultipleActivities, minecraftActivitiesDisplay, // ← 🟢 Добавить сюда!
+    getUpcomingActivitiesPublic, getPublicActivities, getActivityById
  };
  
